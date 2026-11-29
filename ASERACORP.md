@@ -2,7 +2,9 @@
 
 What this fork changes on top of upstream [`azukaar/Cosmos-Server`](https://github.com/azukaar/Cosmos-Server), feature by feature, so rebases are mechanical instead of archaeological. Most of it exists as an **upstream PR** — linked below, with its live status. `master` has its own ledger ([`ASERACORP.md` on `master`](https://github.com/aseracorp/Cosmos-Server/blob/master/ASERACORP.md)); this one tracks the `unstable` channel.
 
-**Current baseline:** upstream `unstable` = `5ee16623` = **v0.24.0-unstable031**. Fork tip `origin/unstable` = `953b9572`: **41 commits / 135 files** (+12507 / −4046) on top of it, linear (0 merge commits), one commit per feature/fix. merge-base == the baseline itself, i.e. a true rebase, not a merge.
+**Current baseline:** upstream `master` = `75f3622a` = **v0.24.1**. Fork tip `rebase/unstable-v0.24.1` = **45 commits / 137 files** (+12634 / −4030) on top of it, linear (0 merge commits), one commit per feature/fix + the release-bump commit + this ledger update. merge-base == the baseline itself, i.e. a true rebase, not a merge. Previous baseline: upstream `unstable` = `5ee16623` = v0.24.0-unstable031 (fork tip `origin/unstable` = `dae15651`, 43 commits / 135 files).
+
+⚠️ **Rebase the `unstable` channel onto `upstream/master`, not `upstream/unstable`.** After v0.24.0 the upstream `unstable` branch is an **ancestor** of `master` (`5ee16623` → `fa0a6523` → `75f3622a`): upstream publishes releases on `master` and lets `unstable` go stale. Rebasing onto the stale `unstable` silently drops every release commit.
 
 ## PR status at a glance — two repos, two counts
 
@@ -14,8 +16,9 @@ What this fork changes on top of upstream [`azukaar/Cosmos-Server`](https://gith
 
 ```bash
 git fetch upstream --prune
-git checkout -b rebase/unstable-v0.31 upstream/unstable
-git cherry-pick upstream/unstable..backup/pre-rebase-unstable-<date>   # the fork's own commits
+git branch backup/pre-rebase-unstable-<date> origin/unstable            # always, first
+git checkout -b rebase/unstable-v<new> upstream/master                  # master, NOT upstream/unstable
+GIT_EDITOR=true git rebase --onto upstream/master <old-baseline>        # 43/43 land, 2 files conflict
 ```
 
 Unlike `master`, `unstable` **can** be cherry-picked: the fork's commits sit directly on real upstream commits. The `master` "never cherry-pick, rebuild from net diff" rule exists only because upstream squash-force-pushed `master` (42 commits total, history rewritten) — see the master ledger.
@@ -25,11 +28,13 @@ History is **one commit per feature/fix** (43 raw fork commits → 41: the 3 `sh
 Then verify with the **net-diff equality check** (the real test, not "it compiles"):
 
 ```bash
-MB=$(git merge-base <old-fork-tip> upstream/unstable)
+MB=$(git merge-base <old-fork-tip> <old-baseline>)
 git diff --numstat $MB <old-fork-tip>   | sort > /tmp/old.txt
-git diff --numstat upstream/unstable HEAD | sort > /tmp/new.txt
-diff /tmp/old.txt /tmp/new.txt   # only keys upstream itself deleted may differ
+git diff --numstat upstream/master HEAD | sort > /tmp/new.txt
+diff /tmp/old.txt /tmp/new.txt   # only keys upstream itself deleted/renamed may differ
 ```
+
+Expected residue for the v0.24.1 cycle (all explained, none a lost fork change): `go-sdk/version.go`, `src/index.go`, `package.json`, `api-docs/*` = the release-bump commit; `src/proxy/routerGen.go` + `src/httpServer.go` = the two conflict files below, whose line counts move because upstream reindented them.
 
 ## The ledger — fork commits → upstream PRs
 
@@ -174,6 +179,18 @@ Every PR opened against **upstream** `azukaar/Cosmos-Server` (51 of them), class
 | **#495 is in the tree without its own commit** | `NormalizeCmdArgs` (4 hits, `src/docker/api_blueprint.go`) + the jsx exec/shell-form passthrough comments inside `60cc9093` at `docker-compose.jsx:243-245` and `305-306`. | Shipped; PR still open. |
 | **#615 and #607 are genuinely absent** | Content greps: `volume.source.startsWith` unguarded at `docker-compose.jsx:832` (fork **and** fork `master`:745); `os.RemoveAll` at `newInstall.go:91` on fork `unstable`, fork `master`, and upstream `unstable`. | Real gaps — **the fork carries the bugs these PRs fix.** Take #615; re-open #607 against `unstable`. |
 | **#592/#593 are NOT a gap — upstream shipped them** | `pr593` is an ancestor of `upstream/unstable` (`2529f206` = v0.24.0-unstable006). Fixed form `if len(ports) > 2` present in upstream (`api_blueprint.go:580`) **and** fork (`:962`); pre-fix `len(portStuff) > 2` absent from both. | Closed-unmerged ≠ absent. **Do not re-open.** Re-check closed PRs for ancestry before adding them to the re-open queue. |
+
+## Rebase log — v0.24.1 cycle (rebased 2026-11-29, `rebase/unstable-v0.24.1`)
+
+43/43 commits applied; exactly **two files conflicted**, both for the same reason: fork commit `c12adfec` (robots policy) gofmt'd and import-sorted `src/httpServer.go` and `src/proxy/routerGen.go` wholesale, and upstream v0.24.0/v0.24.1 touched the same regions. The conflicts are indentation wars, not semantic ones — read them with `git show -w --ignore-blank-lines <fork commit> -- <file>` and the real intent pops out.
+
+| File | Upstream side | Fork side | Decision |
+|---|---|---|---|
+| `src/proxy/routerGen.go` | `utils.Restrictions(...)` unconditionally | `RestrictionsAllowLocalHop` for host-wildcard `:<port>` routes | **keep upstream.** v0.24.0 folded the loopback exemption into `checkIPAccess(..., allowLocalPeer=true)` (`src/utils/middleware.go`) and added the socket-proxy **handoff** (`src/proxy/handoff.go`, `HandoffConnContext`) — `TestHandoff_LocalProcessStillPassesRestriction` asserts 127.0.0.1/::1 get 200 on a restricted route. `RestrictionsAllowLocalHop` is therefore **absorbed upstream**, not lost: grep it, expect 0 hits. |
+| `src/httpServer.go` (3 hunks) | `SelfSignedHostnames` / `selfDomains` cert scoping (0.24.1) + `proxy.StartHTTPHandoff(...)` calls | pre-0.24.0 shape of the same lines | **keep upstream**, re-apply the fork's robots wiring on top. Fork fix `03849c55` (empty cert pair guard: `primaryCertAvailable` / `secondaryCertAvailable`) applied **cleanly** and is in the tree. |
+| `src/proxy/routerGen.go` (fork-only hunk) | — | `RobotsMiddleware(route)` registered ahead of auth/bot/throttle so the `X-Robots-Tag` lands on Cosmos's own 403/429/login | **keep fork**, re-inserted by hand after the upstream `Restrictions` line. Anchor: `grep -c RobotsMiddleware src/proxy/routerGen.go` = **1** |
+
+**Verification anchors that all pass on this tree:** `RobotsMiddleware` (proxy + routerGen), `NoIndexSurfaceUnmatched` (httpServer fallbacks), `headProbeWriter`/`HeadProbeCORS` (middleware), `primaryCertAvailable`, `StartHTTPHandoff`, `SelfSignedHostnames`, `ShmSize` (blueprint + export + go-sdk), `FindRouteByReqHost` (oauth2), `aseracorp/cosmos-server/releases` (update.go). Net-diff equality + `go vet` + `go test ./src/...` green; `go build` amd64 green.
 
 ## Conflicts the fork introduces (not rebase damage — decide on purpose)
 
