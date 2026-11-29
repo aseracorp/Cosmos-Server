@@ -2,7 +2,7 @@
 
 What this fork changes on top of upstream [`azukaar/Cosmos-Server`](https://github.com/azukaar/Cosmos-Server), feature by feature, so rebases are mechanical instead of archaeological. Most of it exists as an **upstream PR** — linked below, with its live status. `master` has its own ledger ([`ASERACORP.md` on `master`](https://github.com/aseracorp/Cosmos-Server/blob/master/ASERACORP.md)); this one tracks the `unstable` channel.
 
-**Current baseline:** upstream `master` = `75f3622a` = **v0.24.1**. Fork tip `rebase/unstable-v0.24.1` = **45 commits / 137 files** (+12634 / −4030) on top of it, linear (0 merge commits), one commit per feature/fix + the release-bump commit + this ledger update. merge-base == the baseline itself, i.e. a true rebase, not a merge. Previous baseline: upstream `unstable` = `5ee16623` = v0.24.0-unstable031 (fork tip `origin/unstable` = `dae15651`, 43 commits / 135 files).
+**Current baseline:** upstream `master` = `75f3622a` = **v0.24.1**. Branch `rebase/unstable-v0.24.1` = **46 commits / 137 files** (+12638 / −4030) on top of it, linear (0 merge commits): one commit per feature/fix (43) + the release bump + the ledger updates. merge-base == the baseline itself, i.e. a true rebase, not a merge. Previous baseline: upstream `unstable` = `5ee16623` = v0.24.0-unstable031 (fork tip `origin/unstable` = `dae15651`, 43 commits / 135 files).
 
 ⚠️ **Rebase the `unstable` channel onto `upstream/master`, not `upstream/unstable`.** After v0.24.0 the upstream `unstable` branch is an **ancestor** of `master` (`5ee16623` → `fa0a6523` → `75f3622a`): upstream publishes releases on `master` and lets `unstable` go stale. Rebasing onto the stale `unstable` silently drops every release commit.
 
@@ -272,7 +272,11 @@ Results for the current tip `953b9572`, re-run 2026-11-16: `cosmos` ✅ (~137 MB
 
 | ref | what |
 |---|---|
-| `upstream/unstable` = `5ee16623` | v0.24.0-unstable031 — current baseline |
+| `upstream/master` = `75f3622a` | **v0.24.1 — current baseline.** `upstream/unstable` is an **ancestor** of it (`5ee16623` → `fa0a6523` → `75f3622a`): upstream releases on `master` and lets `unstable` go stale. Rebase this channel onto `upstream/master`. |
+| `rebase/unstable-v0.24.1` | unstable rebased onto v0.24.1, version `0.25.0-unstable01` (46 commits / 137 files). **Landed on `unstable` by force-push 2026-11-29** (`unstable` has no ruleset — only the default branch does); PR #65 is the review record and auto-closed as merged |
+| `backup/pre-rebase-unstable-20261129` = `dae15651` | `unstable` before this rebase (v0.24.0-unstable031 baseline) — source of this cycle's net diff |
+| `upstream/unstable` = `5ee16623` | v0.24.0-unstable031 — **previous** baseline |
+| `origin/unstable` = `dae15651` | current fork tip, pre-rebase (43 commits on upstream031) |
 | `backup/pre-rebase-unstable-20261113` = `0d1620ff` | old fork tip (pre-rebase, pre-rewrite) — **the backup** |
 | `origin/unstable` | rewritten: upstream031 + 41 fork commits, one per feature/fix (tip `953b9572`) |
 | merge-base = `5ee16623` | the baseline is the merge-base (true rebase); previous cycle's merge-base was `27f7f447` = v0.24.0-unstable030 |
