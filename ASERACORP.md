@@ -2,7 +2,7 @@
 
 Keeps track of **what this fork changes on top of upstream** [`azukaar/Cosmos-Server`](https://github.com/azukaar/Cosmos-Server), feature by feature, so rebases are mechanical instead of archaeological.
 
-**Current baseline:** upstream `v0.24.0` = `fa0a6523` (42 commits total). Fork adds **6 commits / 20 files** (7 commits incl. this file).
+**Current baseline:** upstream `v0.24.1` = `75f3622a` (44 commits total). Fork adds **10 commits / 25 files** (+871 / −351; incl. this ledger). Previous baseline `v0.24.0` = `fa0a6523`. Rebase 2026-11-29 was a clean `git rebase --onto upstream/master fa0a6523` — **zero conflicts**, all 9 fork commits applied as-is; the 0.24.1 release only touches `httpServer.go` (self-signed cert scoping), `zones.go`, `index.go`, api-docs and go-sdk, none of which the fork edits.
 
 ## How to use this during a rebase
 
@@ -108,8 +108,12 @@ Upstream **force-pushed a squashed history**: `upstream/master` is only 42 commi
 
 | ref | what |
 |---|---|
-| `backup/pre-rebase-master-20261112` | master before the v0.24.0 rebase (`3011b41e`) — source of the net diff |
-| PR #51 | `rebase/master-v0.24.0` → master |
+| `upstream/master` = `75f3622a` | **v0.24.1 — current baseline** (44 commits) |
+| `rebase/master-v0.24.1` = `66d79767` | master rebased onto v0.24.1 (10 commits / 25 files) → **PR #64** |
+| `backup/pre-rebase-master-20261129` = `355e3a88` | `master` before this rebase (v0.24.0 baseline) — source of this cycle's net diff |
+| `backup/pre-rebase-master-20261112` | master before the v0.24.0 rebase (`3011b41e`) — source of that net diff |
+| PR #51 | `rebase/master-v0.24.0` → master (previous cycle) |
+| PR #64 | `rebase/master-v0.24.1` → master. **Landed directly on `master` by force-push 2026-11-29**; PR closed unmerged (a fork-internal rebase cannot merge into the branch it rewrites) |
 | tags `v0.23.4`, `v0.23.1`, `v0.23.0-unstable013`, `v0.22.35` | fall off master (upstream squash); reachable only via the backup branch |
 
 The 25 old fork commits (`a9a7099b`, `48afe423`, `f337db0f`, `e7e5fa81`, `e183377b`, `ef626eae`, `fa06e09f`, `3519a679`, `4d3284ff`, `703c5e3d`, `a6f1295f`, `7041daa8`, `e7455e39`, `f78707c6`, `cb2a88a4`, `7f353d9f`, `81aeb33f`, `529b26d2`, `af638a53`, `bbb0e50a`, `c25c12a0`, `8a26d051`, `cc01138a`, `14536ac4`, `3011b41e`) are superseded by the 6 commits in the table.
