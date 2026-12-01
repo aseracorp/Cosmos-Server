@@ -76,6 +76,12 @@ var ZonesPending = func() bool { return false }
 // through a DNS challenge provider, wired by the dnsrecords package.
 var RecordsSupported = func(provider string) bool { return false }
 
+// SweepACMETXTs deletes the stale ACME challenge records of a zone, wired by
+// dnsrecords: they live at the provider, which is the package that talks to it.
+// zones is every zone of the server, which is how the names of a zone are known
+// to be its own. The default is a no-op.
+var SweepACMETXTs = func(zone DNSZoneConfig, zones []DNSZoneConfig) {}
+
 // RefreshZoneCerts issues whatever zone certificate is missing and serves it,
 // without restarting the server. ReloadZoneCerts only re-reads them from the
 // config. Both are wired by the HTTP server.
