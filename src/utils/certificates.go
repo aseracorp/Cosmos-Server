@@ -333,6 +333,10 @@ func DoLetsEncrypt(domains []string, zone *DNSZoneConfig) (string, string) {
 			LetsEncryptErrors = append(LetsEncryptErrors, err.Error())
 			return "", ""
 		}
+
+		// lego leaves the token of a failed order behind, and it is what this one
+		// fails on. Under this lock: no other issuance writes in the zone.
+		SweepACMETXTs(*zone, config.HTTPConfig.DNSZones)
 	} else {
 		err = client.Challenge.SetHTTP01Provider(http01.NewProviderServer("", config.HTTPConfig.HTTPPort))
 		if err != nil {
