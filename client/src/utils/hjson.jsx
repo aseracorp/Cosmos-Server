@@ -283,17 +283,15 @@ export const takeCommentLabels = (obj) => {
 export const putCommentLabels = (obj, comments) => {
   const doc = JSON.parse(JSON.stringify(obj));
   const services = (doc && doc.services) || {};
-  const extra = { ...(comments || {}) };
-  Object.entries(extra).forEach(([path, comment]) => {
+  Object.entries(comments || {}).forEach(([path, comment]) => {
     const segments = path.split('.');
     const service = segments.length >= 3 && segments[0] === 'services' ? services[segments[1]] : undefined;
     const holder = isPlainObject(service) ? service : (isPlainObject(doc) ? doc : null);
     if (!holder) return;
     normaliseLabels(holder);
     holder.labels = { ...(holder.labels || {}), [COMPOSE_COMMENTS_LABEL_PREFIX + path]: comment };
-    delete extra[path];
   });
-  return { doc, extra };
+  return doc;
 };
 
 // Editor text -> { data, comments }: HJSON carries comments in the text, the

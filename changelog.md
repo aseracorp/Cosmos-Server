@@ -1,4 +1,5 @@
 ## Version 0.24.0
+ - Internal: the JSON-view helper that writes comment labels returns the document directly (the unreadable `extra` side-channel is gone) — no behaviour change
  - Fix HJSON comments on list entries (ports, environment, routes) being lost or attached to the wrong entry: `8096:8096` and `BACKEND=https://x` were parsed as key/value pairs, so their comment was stored under a path that does not exist
  - Compose files, market installs, API previews and events can be shown as HJSON (comments, unquoted keys, no escaping noise) with an inline explanation, and switched to strict JSON for copy/export into external JSON parsers
  - Keep the HJSON comments a market app template carries when installing it, so they show up in the compose editor and are saved with the container

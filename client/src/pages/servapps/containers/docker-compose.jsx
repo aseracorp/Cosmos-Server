@@ -643,7 +643,7 @@ const DockerComposeImport = ({ refresh, dockerComposeInit, installerInit, defaul
       return;
     }
     setComposeDisplay(json
-      ? toJson(putCommentLabels(parsed, comments).doc)
+      ? toJson(putCommentLabels(parsed, comments))
       : injectComments(toHjson(parsed), comments));
   };
 
