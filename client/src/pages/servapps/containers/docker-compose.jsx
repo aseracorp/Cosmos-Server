@@ -26,7 +26,7 @@ import UploadButtons from '../../../components/fileUpload';
 import NewDockerService from './newService';
 import yaml from 'js-yaml';
 import { looksLikeJsonOrHjson, parseJsonOrHjson, extractComments, injectComments, takeCommentLabels, putCommentLabels, toHjson, toJson } from '../../../utils/hjson';
-import { HjsonCopyButton, HjsonFormatHint, HjsonFormatToggle, HjsonHelpIcon, useJsonDisplayPreference } from '../../../components/hjsonFormatControls';
+import { HjsonCopyButton, HjsonExportButton, HjsonFormatHint, HjsonFormatToggle, HjsonHelpIcon, useJsonDisplayPreference } from '../../../components/hjsonFormatControls';
 import { CosmosCollapse, CosmosFormDivider, CosmosInputPassword, CosmosInputText, CosmosSelect } from '../../config/users/formShortcuts';
 import VolumeContainerSetup from './volumes';
 import DockerContainerSetup from './setup';
@@ -647,6 +647,15 @@ const DockerComposeImport = ({ refresh, dockerComposeInit, installerInit, defaul
       : injectComments(toHjson(parsed), comments));
   };
 
+  // The download is strict JSON whatever the view shows: the pasted text goes
+  // through the HJSON parser, comments fold into their cosmos.compose.<path>
+  // labels, and the file that comes out is accepted by any JSON parser.
+  const getImportExportJson = () => {
+    const parsed = parseJsonOrHjson(dockerCompose);
+    const comments = { ...takeCommentLabels(parsed), ...extractComments(dockerCompose) };
+    return toJson(putCommentLabels(parsed, comments));
+  };
+
   let hostnameErrors = () => {
     let broken = false;
     Object.values(hostnames).forEach((service) => {
@@ -1003,23 +1012,23 @@ const DockerComposeImport = ({ refresh, dockerComposeInit, installerInit, defaul
                 minRows={Math.min(detectedEnvVars.length, 5)}></TextField>
             </>)}
 
-            <Stack direction="row" spacing={1} alignItems="center" sx={{ flexWrap: 'wrap' }}>
-              <Stack direction="row" spacing={0.5} alignItems="center" sx={{ mr: 'auto' }}>
-                <span>{t('mgmt.servapps.compose.composeSourceLabel')}</span>
-                <HjsonHelpIcon tooltip={<span>
-                  {t('mgmt.servapps.compose.composeFormatsHelp')}{' '}
-                  <a href="https://hjson.github.io/" target="_blank" rel="noopener noreferrer"
-                     style={{ textDecoration: 'underline' }}>
-                    {t('components.hjsonFormat.docsLink')}
-                  </a>
-                </span>} />
-              </Stack>
+            <Stack direction="row" spacing={0.5} alignItems="center" sx={{ flexWrap: 'wrap' }}>
+              <span style={{ marginRight: 'auto' }}>{t('mgmt.servapps.compose.composeSourceLabel')}</span>
+              <HjsonHelpIcon tooltip={<span style={{ whiteSpace: 'pre-line' }}>
+                {t('components.hjsonFormat.help') + '\n' + t('mgmt.servapps.compose.composeFormatsHelp') + '\n'}
+                {t('components.hjsonFormat.moreInfos')}{' '}
+                <a href="https://hjson.github.io/" target="_blank" rel="noopener noreferrer"
+                   style={{ textDecoration: 'underline' }}>
+                  {t('components.hjsonFormat.docsLink')}
+                </a>
+              </span>} />
               {isJsonDoc && <>
-                <HjsonCopyButton getText={() => composeDisplay || dockerCompose} size="small" />
                 <HjsonFormatToggle value={jsonDisplay} onChange={switchComposeDisplay} />
+                <HjsonCopyButton getText={() => composeDisplay || dockerCompose} />
+                <HjsonExportButton getText={getImportExportJson} />
               </>}
             </Stack>
-            {isJsonDoc && <HjsonFormatHint json={jsonDisplay} compose sx={{ mt: -1 }} />}
+            {isJsonDoc && <HjsonFormatHint json={jsonDisplay} variant="import" sx={{ mt: 0.5 }} />}
 
             <TextField
               multiline
