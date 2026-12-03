@@ -25,7 +25,7 @@ import ResponsiveButton from '../../../components/responseiveButton';
 import UploadButtons from '../../../components/fileUpload';
 import NewDockerService from './newService';
 import yaml from 'js-yaml';
-import { looksLikeJsonOrHjson, parseJsonOrHjson, toHjson, toJson } from '../../../utils/hjson';
+import { looksLikeJsonOrHjson, parseJsonOrHjson, extractComments, toHjson, toJson } from '../../../utils/hjson';
 import { HjsonCopyButton, HjsonFormatHint, HjsonFormatToggle, HjsonHelpIcon, useJsonDisplayPreference } from '../../../components/hjsonFormatControls';
 import { CosmosCollapse, CosmosFormDivider, CosmosInputPassword, CosmosInputText, CosmosSelect } from '../../config/users/formShortcuts';
 import VolumeContainerSetup from './volumes';
@@ -522,6 +522,12 @@ const DockerComposeImport = ({ refresh, dockerComposeInit, installerInit, defaul
   // Display-only reformat of `dockerCompose`: parsing uses the source text.
   const [composeDisplay, setComposeDisplay] = useState(null);
   const [jsonDisplay, setJsonDisplay] = useJsonDisplayPreference();
+  // HJSON comments from the source document — market templates carry them too.
+  // The document is parsed to a plain object on the way to the create API,
+  // which drops comments, so they are extracted here and handed to the compose
+  // editor, which re-injects them and persists them as cosmos.compose.<path>
+  // labels on save.
+  const [sourceComments, setSourceComments] = useState(null);
   const [service, setService] = useState({});
   const [ymlError, setYmlError] = useState('');
   const [serviceName, setServiceName] = useState(null);
@@ -759,6 +765,8 @@ const DockerComposeImport = ({ refresh, dockerComposeInit, installerInit, defaul
       let jsoned;
       if(isJson) {
         jsoned = parseJsonOrHjson(rendered);
+        // Same document root as the editor renders, so node paths line up.
+        setSourceComments(extractComments(rendered));
       } else {
         jsoned = convertDockerCompose(config, serviceName, rendered, setYmlError);
         console.log('jsoned', jsoned);
@@ -927,6 +935,7 @@ const DockerComposeImport = ({ refresh, dockerComposeInit, installerInit, defaul
     setContext({});
     setDockerCompose('');
     setComposeDisplay(null);
+    setSourceComments(null);
     setInstaller(installerInit);
     setServiceName(null);
     resetPassword();
@@ -1219,7 +1228,7 @@ const DockerComposeImport = ({ refresh, dockerComposeInit, installerInit, defaul
           </Stack>}
 
           {step === 1 && <Stack spacing={2}>
-            <NewDockerService service={service} refresh={refresh} />
+            <NewDockerService service={service} refresh={refresh} comments={sourceComments} />
           </Stack>}
         </DialogContentText>
       </DialogContent>
@@ -1233,7 +1242,8 @@ const DockerComposeImport = ({ refresh, dockerComposeInit, installerInit, defaul
           setOpenModal(false);
           setStep(0);
           setDockerCompose('');
-                setComposeDisplay(null);
+          setComposeDisplay(null);
+          setSourceComments(null);
           setYmlError('');
           setInstaller(false);
           setServiceName(null);
