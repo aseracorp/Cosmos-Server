@@ -242,6 +242,8 @@ export const extractComments = (text) => {
   const pathFor = (extra) => {
     const parts = [];
     for (const s of scope) {
+      // merged: nested in an array, the parent element index is its path segment
+      if (s.merged) continue;
       parts.push(s.key);
       if (s.kind === 'arr' && s.index !== undefined) parts.push(String(s.index));
     }
@@ -298,9 +300,26 @@ export const extractComments = (text) => {
     const arrScope = scope.length ? scope[scope.length - 1] : null;
     const insideArr = arrScope && arrScope.kind === 'arr' && indent > arrScope.indent;
 
+    // Deeper than an open `[` is ONE array element, even with a ':' inside
+    // (`8096:8096` is one string to HJSON). The key:value branch would invent
+    // a path that does not exist and skip the element index, shifting every
+    // comment below it onto the wrong entry.
+    if (insideArr && arrScope) {
+      const idx = arrScope.index = (arrScope.index === undefined ? 0 : arrScope.index + 1);
+      flushPendingTo(pathFor(null));
+      if (trimmed.startsWith('{')) {
+        scope.push({ indent, key: String(idx), kind: 'obj', merged: true });
+      } else if (trimmed.startsWith('[')) {
+        scope.push({ indent, key: String(idx), kind: 'arr', merged: true });
+      }
+      if (trimmed.startsWith("'''") && !trimmed.includes("'''", 3)) {
+        inMultiLineString = true;
+      }
+      continue;
+    }
     const keyMatch = /^("(?:[^"\\]|\\.)*"|[^:#\[\]{}"',\r\n\s/][^:#\[\]{}"',\r\n]*)?\s*:/.exec(trimmed);
     if (keyMatch) {
-      let key = keyMatch[1].trim();
+      let key = (keyMatch[1] || '').trim();
       if (key.startsWith('"') && key.endsWith('"')) {
         try { key = JSON.parse(key); } catch (e) { /* keep raw */ }
       }
@@ -314,17 +333,6 @@ export const extractComments = (text) => {
       }
       // HJSON multiline string value: '''... possibly spanning further lines.
       if (afterColon.startsWith("'''") && !afterColon.includes("'''", 3)) {
-        inMultiLineString = true;
-      }
-      continue;
-    }
-
-    // Array element line: attach pending comment at <arrPath>.<index>.
-    if (insideArr && arrScope) {
-      const idx = arrScope.index = (arrScope.index === undefined ? 0 : arrScope.index + 1);
-      flushPendingTo(pathFor(null));
-      // A bare ''' array element is a multiline string that continues below.
-      if (trimmed.startsWith("'''") && !trimmed.includes("'''", 3)) {
         inMultiLineString = true;
       }
       continue;
@@ -361,6 +369,8 @@ export const injectComments = (text, comments) => {
   const pathFor = (extra) => {
     const parts = [];
     for (const s of scope) {
+      // merged: nested in an array, the parent element index is its path segment
+      if (s.merged) continue;
       parts.push(s.key);
       if (s.kind === 'arr' && s.index !== undefined) parts.push(String(s.index));
     }
@@ -408,9 +418,27 @@ export const injectComments = (text, comments) => {
     const arrScope = scope.length ? scope[scope.length - 1] : null;
     const insideArr = arrScope && arrScope.kind === 'arr' && indent > arrScope.indent;
 
+    // Deeper than an open `[` is ONE array element, even with a ':' inside
+    // (`8096:8096` is one string to HJSON). The key:value branch would invent
+    // a path that does not exist and skip the element index, shifting every
+    // comment below it onto the wrong entry.
+    if (insideArr && arrScope) {
+      const idx = arrScope.index = (arrScope.index === undefined ? 0 : arrScope.index + 1);
+      emitComment(pathFor(null));
+      out.push(raw);
+      if (trimmed.startsWith('{')) {
+        scope.push({ indent, key: String(idx), kind: 'obj', merged: true });
+      } else if (trimmed.startsWith('[')) {
+        scope.push({ indent, key: String(idx), kind: 'arr', merged: true });
+      }
+      if (trimmed.startsWith("'''") && !trimmed.includes("'''", 3)) {
+        inMultiLineString = true;
+      }
+      continue;
+    }
     const keyMatch = /^("(?:[^"\\]|\\.)*"|[^:#\[\]{}"',\r\n\s/][^:#\[\]{}"',\r\n]*)?\s*:/.exec(trimmed);
     if (keyMatch) {
-      let key = keyMatch[1].trim();
+      let key = (keyMatch[1] || '').trim();
       if (key.startsWith('"') && key.endsWith('"')) {
         try { key = JSON.parse(key); } catch (e) { /* keep */ }
       }
@@ -424,17 +452,6 @@ export const injectComments = (text, comments) => {
         scope.push({ indent, key, kind: opensArr ? 'arr' : 'obj' });
       }
       if (afterColon.startsWith("'''") && !afterColon.includes("'''", 3)) {
-        inMultiLineString = true;
-      }
-      continue;
-    }
-
-    // Array element: emit comment at <arrPath>.<index> before the element.
-    if (insideArr && arrScope) {
-      const idx = arrScope.index = (arrScope.index === undefined ? 0 : arrScope.index + 1);
-      emitComment(pathFor(null));
-      out.push(raw);
-      if (trimmed.startsWith("'''") && !trimmed.includes("'''", 3)) {
         inMultiLineString = true;
       }
       continue;
