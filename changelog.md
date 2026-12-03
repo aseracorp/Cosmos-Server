@@ -1,4 +1,7 @@
 ## Version 0.24.0
+ - The compose editor's view controls sit in one row next to the Edit button, as icons with tooltips like the servapp action bar (copy, download) and two switches (HJSON/JSON, runtime/set values); the line under it names which of the four views is showing
+ - Download the compose file as strict JSON from any view — HJSON text and comments convert on the fly, comments becoming their `cosmos.compose.<path>` labels — saved under the container's name
+ - The HJSON help tooltip lists what HJSON buys you (no quotes/commas, comments, multiline values, where keys stay required) and links to the syntax docs
  - Internal: the JSON-view helper that writes comment labels returns the document directly (the unreadable `extra` side-channel is gone) — no behaviour change
  - Fix HJSON comments on list entries (ports, environment, routes) being lost or attached to the wrong entry: `8096:8096` and `BACKEND=https://x` were parsed as key/value pairs, so their comment was stored under a path that does not exist
  - Compose files, market installs, API previews and events can be shown as HJSON (comments, unquoted keys, no escaping noise) with an inline explanation, and switched to strict JSON for copy/export into external JSON parsers
