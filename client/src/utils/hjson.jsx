@@ -119,6 +119,32 @@ const quoteArrayColons = (hjson) => {
   return out.join('\n');
 };
 
+// Structural on purpose: Hjson.parse happily "parses" YAML, so a YAML
+// compose file must never be routed through the HJSON path.
+export const looksLikeJsonOrHjson = (text) => {
+  if (text === undefined || text === null) return false;
+  const lines = String(text).split('\n');
+  let first = 0;
+  let last = lines.length - 1;
+  const isComment = (t) => t === '' || t.startsWith('#') || t.startsWith('//')
+    || t.startsWith('/*') || t.startsWith('*') || t === '*/';
+  while (first <= last && isComment(lines[first].trim())) first++;
+  while (last >= first && isComment(lines[last].trim())) last--;
+  const body = lines.slice(first, last + 1).join('\n').trim();
+  if (body.length < 2) return false;
+  return (body.startsWith('{') && body.endsWith('}'))
+    || (body.startsWith('[') && body.endsWith(']'));
+};
+
+// Strict JSON (2-space indent), for the JSON display mode.
+export const toJson = (obj) => {
+  try {
+    return JSON.stringify(obj, null, 2);
+  } catch (e) {
+    return String(obj);
+  }
+};
+
 // Render a JS object as pretty HJSON.
 export const toHjson = (obj) => {
   try {
@@ -184,6 +210,99 @@ export const parseJsonOrHjson = (text) => {
 // the document is re-rendered by toHjson).
 // -----------------------------------------------------------------------------
 
+// A stored comment is a cosmos.compose.<node path> label on the container
+// (src/docker/comments.go), so the JSON view shows comments as those labels
+// and import folds them back: one document, two views, no comment store of
+// our own. Labels live inside a service, so a comment anchored to a node no
+// service owns (top-level, `services`, `networks`/`volumes`) goes into a
+// labels block at the document root, which compose and the create API
+// ignore. An emptied labels block is dropped: no empty element is shown.
+
+export const COMPOSE_COMMENTS_LABEL_PREFIX = 'cosmos.compose.';
+
+// Labels arrive as a map, as a list of `key=value` strings, or (from HJSON)
+// as one multiline string: normalise all three to the map the API takes.
+const normaliseLabels = (holder) => {
+  const labels = holder.labels;
+  if (labels && !Array.isArray(labels) && typeof labels === 'object') return;
+  const out = {};
+  if (Array.isArray(labels)) {
+    labels.forEach((entry) => {
+      if (typeof entry !== 'string') return;
+      const kv = splitLabel(entry);
+      if (kv) out[kv[0]] = kv[1];
+    });
+  } else if (typeof labels === 'string') {
+    labels.split('\n').forEach((line) => {
+      const kv = splitLabel(line.trim());
+      if (kv) out[kv[0]] = kv[1];
+    });
+  }
+  if (Object.keys(out).length > 0) holder.labels = out;
+  else delete holder.labels;
+};
+
+// Split on the first `:`/`=` so a value containing `:` (a url) survives.
+const splitLabel = (line) => {
+  const eq = line.indexOf('=');
+  const co = line.indexOf(':');
+  if (eq < 0 && co < 0) return null;
+  const sep = eq < 0 ? co : (co < 0 ? eq : Math.min(eq, co));
+  const key = line.slice(0, sep).trim();
+  if (!key) return null;
+  return [key, line.slice(sep + 1).trim()];
+};
+
+const isPlainObject = (v) => v !== null && typeof v === 'object' && !Array.isArray(v);
+
+// Take every comment-storage label out of `holder` into `out`, dropping an
+// emptied labels block.
+const takeLabelsFrom = (holder, out) => {
+  if (!isPlainObject(holder)) return;
+  normaliseLabels(holder);
+  const labels = holder.labels;
+  if (!isPlainObject(labels)) return;
+  Object.keys(labels).forEach((key) => {
+    if (key.startsWith(COMPOSE_COMMENTS_LABEL_PREFIX) && typeof labels[key] === 'string') {
+      out[key.slice(COMPOSE_COMMENTS_LABEL_PREFIX.length)] = labels[key];
+      delete labels[key];
+    }
+  });
+  if (Object.keys(labels).length === 0) delete holder.labels;
+};
+
+// Comment labels (services + root) as path -> comment. Mutates `obj`.
+export const takeCommentLabels = (obj) => {
+  const out = {};
+  takeLabelsFrom(obj, out);
+  Object.values((obj && obj.services) || {}).forEach((service) => takeLabelsFrom(service, out));
+  return out;
+};
+
+// Comments -> the labels they are stored in. Returns a copy.
+export const putCommentLabels = (obj, comments) => {
+  const doc = JSON.parse(JSON.stringify(obj));
+  const services = (doc && doc.services) || {};
+  const extra = { ...(comments || {}) };
+  Object.entries(extra).forEach(([path, comment]) => {
+    const segments = path.split('.');
+    const service = segments.length >= 3 && segments[0] === 'services' ? services[segments[1]] : undefined;
+    const holder = isPlainObject(service) ? service : (isPlainObject(doc) ? doc : null);
+    if (!holder) return;
+    normaliseLabels(holder);
+    holder.labels = { ...(holder.labels || {}), [COMPOSE_COMMENTS_LABEL_PREFIX + path]: comment };
+    delete extra[path];
+  });
+  return { doc, extra };
+};
+
+// Editor text -> { data, comments }: HJSON carries comments in the text, the
+// JSON view as labels. Text wins on a conflict.
+export const splitComposeComments = (text) => {
+  const data = parseJsonOrHjson(text);
+  return { data, comments: { ...takeCommentLabels(data), ...extractComments(text) } };
+};
+
 // Extract a map of key-path -> verbatim comment block for every node that has
 // a comment immediately above it in the HJSON document. A comment block may be
 // one or more consecutive // or # lines, or a /* ... */ block (single or
@@ -216,6 +335,8 @@ export const extractComments = (text) => {
   const pathFor = (extra) => {
     const parts = [];
     for (const s of scope) {
+      // merged: nested in an array, the parent element index is its path segment
+      if (s.merged) continue;
       parts.push(s.key);
       if (s.kind === 'arr' && s.index !== undefined) parts.push(String(s.index));
     }
@@ -272,9 +393,26 @@ export const extractComments = (text) => {
     const arrScope = scope.length ? scope[scope.length - 1] : null;
     const insideArr = arrScope && arrScope.kind === 'arr' && indent > arrScope.indent;
 
+    // Deeper than an open `[` is ONE array element, even with a ':' inside
+    // (`8096:8096` is one string to HJSON). The key:value branch would invent
+    // a path that does not exist and skip the element index, shifting every
+    // comment below it onto the wrong entry.
+    if (insideArr && arrScope) {
+      const idx = arrScope.index = (arrScope.index === undefined ? 0 : arrScope.index + 1);
+      flushPendingTo(pathFor(null));
+      if (trimmed.startsWith('{')) {
+        scope.push({ indent, key: String(idx), kind: 'obj', merged: true });
+      } else if (trimmed.startsWith('[')) {
+        scope.push({ indent, key: String(idx), kind: 'arr', merged: true });
+      }
+      if (trimmed.startsWith("'''") && !trimmed.includes("'''", 3)) {
+        inMultiLineString = true;
+      }
+      continue;
+    }
     const keyMatch = /^("(?:[^"\\]|\\.)*"|[^:#\[\]{}"',\r\n\s/][^:#\[\]{}"',\r\n]*)?\s*:/.exec(trimmed);
     if (keyMatch) {
-      let key = keyMatch[1].trim();
+      let key = (keyMatch[1] || '').trim();
       if (key.startsWith('"') && key.endsWith('"')) {
         try { key = JSON.parse(key); } catch (e) { /* keep raw */ }
       }
@@ -288,17 +426,6 @@ export const extractComments = (text) => {
       }
       // HJSON multiline string value: '''... possibly spanning further lines.
       if (afterColon.startsWith("'''") && !afterColon.includes("'''", 3)) {
-        inMultiLineString = true;
-      }
-      continue;
-    }
-
-    // Array element line: attach pending comment at <arrPath>.<index>.
-    if (insideArr && arrScope) {
-      const idx = arrScope.index = (arrScope.index === undefined ? 0 : arrScope.index + 1);
-      flushPendingTo(pathFor(null));
-      // A bare ''' array element is a multiline string that continues below.
-      if (trimmed.startsWith("'''") && !trimmed.includes("'''", 3)) {
         inMultiLineString = true;
       }
       continue;
@@ -335,6 +462,8 @@ export const injectComments = (text, comments) => {
   const pathFor = (extra) => {
     const parts = [];
     for (const s of scope) {
+      // merged: nested in an array, the parent element index is its path segment
+      if (s.merged) continue;
       parts.push(s.key);
       if (s.kind === 'arr' && s.index !== undefined) parts.push(String(s.index));
     }
@@ -382,9 +511,27 @@ export const injectComments = (text, comments) => {
     const arrScope = scope.length ? scope[scope.length - 1] : null;
     const insideArr = arrScope && arrScope.kind === 'arr' && indent > arrScope.indent;
 
+    // Deeper than an open `[` is ONE array element, even with a ':' inside
+    // (`8096:8096` is one string to HJSON). The key:value branch would invent
+    // a path that does not exist and skip the element index, shifting every
+    // comment below it onto the wrong entry.
+    if (insideArr && arrScope) {
+      const idx = arrScope.index = (arrScope.index === undefined ? 0 : arrScope.index + 1);
+      emitComment(pathFor(null));
+      out.push(raw);
+      if (trimmed.startsWith('{')) {
+        scope.push({ indent, key: String(idx), kind: 'obj', merged: true });
+      } else if (trimmed.startsWith('[')) {
+        scope.push({ indent, key: String(idx), kind: 'arr', merged: true });
+      }
+      if (trimmed.startsWith("'''") && !trimmed.includes("'''", 3)) {
+        inMultiLineString = true;
+      }
+      continue;
+    }
     const keyMatch = /^("(?:[^"\\]|\\.)*"|[^:#\[\]{}"',\r\n\s/][^:#\[\]{}"',\r\n]*)?\s*:/.exec(trimmed);
     if (keyMatch) {
-      let key = keyMatch[1].trim();
+      let key = (keyMatch[1] || '').trim();
       if (key.startsWith('"') && key.endsWith('"')) {
         try { key = JSON.parse(key); } catch (e) { /* keep */ }
       }
@@ -398,17 +545,6 @@ export const injectComments = (text, comments) => {
         scope.push({ indent, key, kind: opensArr ? 'arr' : 'obj' });
       }
       if (afterColon.startsWith("'''") && !afterColon.includes("'''", 3)) {
-        inMultiLineString = true;
-      }
-      continue;
-    }
-
-    // Array element: emit comment at <arrPath>.<index> before the element.
-    if (insideArr && arrScope) {
-      const idx = arrScope.index = (arrScope.index === undefined ? 0 : arrScope.index + 1);
-      emitComment(pathFor(null));
-      out.push(raw);
-      if (trimmed.startsWith("'''") && !trimmed.includes("'''", 3)) {
         inMultiLineString = true;
       }
       continue;

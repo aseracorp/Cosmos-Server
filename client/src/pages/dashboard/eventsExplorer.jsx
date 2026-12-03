@@ -1,7 +1,7 @@
 import { useEffect, useState } from "react";
 import { toUTC } from "./components/utils";
 import * as API from '../../api';
-import { Button, CircularProgress, Stack, TextField } from "@mui/material";
+import { Button, CircularProgress, Stack, TextField, Typography } from "@mui/material";
 import { CosmosCollapse, CosmosSelect } from "../config/users/formShortcuts";
 import MainCard from '../../components/MainCard';
 import dayjs from 'dayjs';
@@ -9,7 +9,8 @@ import { ExclamationOutlined, SettingOutlined } from "@ant-design/icons";
 import { Alert } from "@mui/material";
 import { DownloadFile } from "../../api/downloadButton";
 import { Trans, useTranslation } from 'react-i18next';
-import { toHjson } from '../../utils/hjson';
+import { toHjson, toJson } from '../../utils/hjson';
+import { HjsonFormatHint, HjsonFormatToggle, HjsonHelpIcon, useJsonDisplayPreference } from '../../components/hjsonFormatControls';
 
 const EventsExplorer = ({from, to, xAxis, zoom, slot, initLevel, initSearch = ''}) => {
 	const { t } = useTranslation();
@@ -22,6 +23,9 @@ const EventsExplorer = ({from, to, xAxis, zoom, slot, initLevel, initSearch = ''
 	// cursor is opaque (server-side id of the last row), '' means first page
 	const [page, setPage] = useState('');
 	const [logLevel, setLogLevel] = useState(initLevel || 'success');
+ // The export follows the view: .json is pasteable into a JSON parser.
+	const [jsonDisplay, setJsonDisplay] = useJsonDisplayPreference();
+	const renderEvent = (event) => jsonDisplay ? toJson(event) : toHjson(event);
 
 	if(typeof from != 'undefined' && typeof to != 'undefined') {
 		from = new Date(from);
@@ -125,8 +129,8 @@ const EventsExplorer = ({from, to, xAxis, zoom, slot, initLevel, initSearch = ''
 					}} style={{height: '42px'}}>{t('global.refresh')}</Button>
 				</div>
 				<div>
-					<DownloadFile filename='events-export.json' content={
-						JSON.stringify(events, null, 2)
+					<DownloadFile filename={jsonDisplay ? 'events-export.json' : 'events-export.hjson'} content={
+						(jsonDisplay ? toJson : toHjson)(events)
 					}  style={{height: '42px'}} label='export' />
 				</div>
 				<div>
@@ -160,6 +164,16 @@ const EventsExplorer = ({from, to, xAxis, zoom, slot, initLevel, initSearch = ''
 				</div>
 				<TextField fullWidth value={search} onChange={(e) => setSearch(e.target.value)} placeholder={t('navigation.monitoring.events.searchInput.searchPlaceholder')} />
 			</Stack>
+			<Stack direction="row" spacing={1} alignItems="center" sx={{ flexWrap: 'wrap' }}>
+				<Typography variant="caption" color="text.secondary" sx={{ mr: 'auto' }}>
+					<Stack direction="row" spacing={0.5} alignItems="center" component="span">
+						<span>{t('components.hjsonFormat.payloadFormatLabel')}</span>
+						<HjsonHelpIcon />
+					</Stack>
+				</Typography>
+				<HjsonFormatHint json={jsonDisplay} />
+				<HjsonFormatToggle value={jsonDisplay} onChange={setJsonDisplay} />
+			</Stack>
 			<div>
 				{!loading &&
 					<Trans i18nKey="navigation.monitoring.events.eventsFound" count={total} values={{from: dayjs(from).format('L, LT'), to: dayjs(to).format('L, LT')}}/>
@@ -184,7 +198,7 @@ const EventsExplorer = ({from, to, xAxis, zoom, slot, initLevel, initSearch = ''
 											maxWidth: '100%',
 											maxHeight: '400px',
 									}}>
-										{toHjson(event)}
+										{renderEvent(event)}
 									</pre>
 								</div>
 							</CosmosCollapse>

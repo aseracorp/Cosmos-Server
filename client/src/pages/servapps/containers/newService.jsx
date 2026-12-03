@@ -21,7 +21,8 @@ import { LoadingButton } from '@mui/lab';
 import LogLine from '../../../components/logLine';
 import Highlighter from '../../../components/third-party/Highlighter';
 import { useTranslation } from 'react-i18next';
-import { toHjson, parseJsonOrHjson, extractComments, injectComments } from '../../../utils/hjson';
+import { toHjson, toJson, injectComments, looksLikeJsonOrHjson, putCommentLabels, takeCommentLabels, splitComposeComments } from '../../../utils/hjson';
+import { HjsonCopyButton, HjsonFormatHint, HjsonFormatToggle, useJsonDisplayPreference } from '../../../components/hjsonFormatControls';
 
 import Editor from 'react-simple-code-editor';
 import { highlight, languages } from 'prismjs/components/prism-core';
@@ -75,11 +76,38 @@ const NewDockerService = ({service, refresh, edit, comments}) => {
   delete service['cosmos-installer'];
   delete service['x-cosmos-installer'];
 
-  // Compose the initial editor content from the service, re-injecting the
-  // HJSON comments that were stored as cosmos.compose.<path> labels.
-  const buildInitialCompose = () => injectComments(toHjson(service), comments || undefined);
+  const [jsonDisplay, setJsonDisplay] = useJsonDisplayPreference();
+
+  // The service object is the parsed config; comments arrive separately, as
+  // the cosmos.compose.<path> labels they are stored in. HJSON shows them as
+  // comments, the strict JSON view shows them as those labels — the config the
+  // container actually carries — so both views stay lossless and there is no
+  // comment cache to keep in sync.
+  const buildInitialCompose = () => {
+    if (jsonDisplay) {
+      return toJson(putCommentLabels(service, comments).doc);
+    }
+    // The runtime view exports comments as labels: fold them into the text.
+    const clone = JSON.parse(JSON.stringify(service));
+    return injectComments(toHjson(clone), { ...comments, ...takeCommentLabels(clone) });
+  };
 
   const [dockerCompose, setDockerCompose] = React.useState(buildInitialCompose());
+
+  // A parse failure leaves the user's text untouched.
+  const switchDisplay = (json) => {
+    setJsonDisplay(json);
+    let doc;
+    let comments;
+    try {
+      ({ data: doc, comments } = splitComposeComments(dockerCompose));
+    } catch (e) {
+      return;
+    }
+    setDockerCompose(json
+      ? toJson(putCommentLabels(doc, comments).doc)
+      : injectComments(toHjson(doc), comments));
+  };
 
   // The service prop can change after mount — the Compose editor re-fetches
   // the exported definition when the user toggles between the configured
@@ -94,16 +122,15 @@ const NewDockerService = ({service, refresh, edit, comments}) => {
       serviceKeyRef.current = serviceKey;
       setDockerCompose(buildInitialCompose());
     }
-  }, [serviceKey, service, comments]);
+  }, [serviceKey, service, comments, jsonDisplay]);
 
   const create = () => {
     setLog([
       'Creating Service...                              ',
     ])
-    // Preserve HJSON comments: extract a node->comment map and send it so the
-    // backend can persist each as a cosmos.compose.<path> label.
-    const comments = extractComments(dockerCompose);
-    API.docker.createService(parseJsonOrHjson(dockerCompose), (newlog) => {
+    // Comments (text or labels) go to the API as the $$comments map.
+    const { data: doc, comments } = splitComposeComments(dockerCompose);
+    API.docker.createService(doc, (newlog) => {
       setLog((old) => smartDockerLogConcat(old, newlog));
       preRef.current.scrollTop = preRef.current.scrollHeight;
       if (newlog.includes('[OPERATION SUCCEEDED]')) {
@@ -114,10 +141,8 @@ const NewDockerService = ({service, refresh, edit, comments}) => {
     }, comments);
   }
 
-  let isJSON = false;
-  if(dockerCompose.trim().startsWith('{') && dockerCompose.trim().endsWith('}')) {
-    isJSON = true;
-  }
+  // Highlighter language follows the document type (HJSON vs YAML).
+  const isJSON = looksLikeJsonOrHjson(dockerCompose);
 
   return   <div style={{ maxWidth: '1000px', width: '100%', margin: '', position: 'relative' }}>
     <MainCard title={edit ? t('mgmt.servapps.container.compose.editServiceTitle') : t('mgmt.servapps.container.compose.createServiceButton')}>
@@ -151,6 +176,19 @@ const NewDockerService = ({service, refresh, edit, comments}) => {
         })}
       </pre> :
       <div>
+        <Stack
+          direction="row"
+          spacing={1}
+          alignItems="center"
+          justifyContent="space-between"
+          sx={{ mb: 0.5, flexWrap: 'wrap' }}
+        >
+          <HjsonFormatHint json={jsonDisplay} compose sx={{ mr: 'auto' }} />
+          <Stack direction="row" spacing={1} alignItems="center">
+            <HjsonCopyButton getText={() => dockerCompose} size="small" />
+            <HjsonFormatToggle value={jsonDisplay} onChange={switchDisplay} />
+          </Stack>
+        </Stack>
         <Editor
           value={dockerCompose}
           placeholder={t('mgmt.servapps.pasteComposeButton.pasteComposePlaceholder')}
