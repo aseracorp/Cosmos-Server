@@ -210,6 +210,99 @@ export const parseJsonOrHjson = (text) => {
 // the document is re-rendered by toHjson).
 // -----------------------------------------------------------------------------
 
+// A stored comment is a cosmos.compose.<node path> label on the container
+// (src/docker/comments.go), so the JSON view shows comments as those labels
+// and import folds them back: one document, two views, no comment store of
+// our own. Labels live inside a service, so a comment anchored to a node no
+// service owns (top-level, `services`, `networks`/`volumes`) goes into a
+// labels block at the document root, which compose and the create API
+// ignore. An emptied labels block is dropped: no empty element is shown.
+
+export const COMPOSE_COMMENTS_LABEL_PREFIX = 'cosmos.compose.';
+
+// Labels arrive as a map, as a list of `key=value` strings, or (from HJSON)
+// as one multiline string: normalise all three to the map the API takes.
+const normaliseLabels = (holder) => {
+  const labels = holder.labels;
+  if (labels && !Array.isArray(labels) && typeof labels === 'object') return;
+  const out = {};
+  if (Array.isArray(labels)) {
+    labels.forEach((entry) => {
+      if (typeof entry !== 'string') return;
+      const kv = splitLabel(entry);
+      if (kv) out[kv[0]] = kv[1];
+    });
+  } else if (typeof labels === 'string') {
+    labels.split('\n').forEach((line) => {
+      const kv = splitLabel(line.trim());
+      if (kv) out[kv[0]] = kv[1];
+    });
+  }
+  if (Object.keys(out).length > 0) holder.labels = out;
+  else delete holder.labels;
+};
+
+// Split on the first `:`/`=` so a value containing `:` (a url) survives.
+const splitLabel = (line) => {
+  const eq = line.indexOf('=');
+  const co = line.indexOf(':');
+  if (eq < 0 && co < 0) return null;
+  const sep = eq < 0 ? co : (co < 0 ? eq : Math.min(eq, co));
+  const key = line.slice(0, sep).trim();
+  if (!key) return null;
+  return [key, line.slice(sep + 1).trim()];
+};
+
+const isPlainObject = (v) => v !== null && typeof v === 'object' && !Array.isArray(v);
+
+// Take every comment-storage label out of `holder` into `out`, dropping an
+// emptied labels block.
+const takeLabelsFrom = (holder, out) => {
+  if (!isPlainObject(holder)) return;
+  normaliseLabels(holder);
+  const labels = holder.labels;
+  if (!isPlainObject(labels)) return;
+  Object.keys(labels).forEach((key) => {
+    if (key.startsWith(COMPOSE_COMMENTS_LABEL_PREFIX) && typeof labels[key] === 'string') {
+      out[key.slice(COMPOSE_COMMENTS_LABEL_PREFIX.length)] = labels[key];
+      delete labels[key];
+    }
+  });
+  if (Object.keys(labels).length === 0) delete holder.labels;
+};
+
+// Comment labels (services + root) as path -> comment. Mutates `obj`.
+export const takeCommentLabels = (obj) => {
+  const out = {};
+  takeLabelsFrom(obj, out);
+  Object.values((obj && obj.services) || {}).forEach((service) => takeLabelsFrom(service, out));
+  return out;
+};
+
+// Comments -> the labels they are stored in. Returns a copy.
+export const putCommentLabels = (obj, comments) => {
+  const doc = JSON.parse(JSON.stringify(obj));
+  const services = (doc && doc.services) || {};
+  const extra = { ...(comments || {}) };
+  Object.entries(extra).forEach(([path, comment]) => {
+    const segments = path.split('.');
+    const service = segments.length >= 3 && segments[0] === 'services' ? services[segments[1]] : undefined;
+    const holder = isPlainObject(service) ? service : (isPlainObject(doc) ? doc : null);
+    if (!holder) return;
+    normaliseLabels(holder);
+    holder.labels = { ...(holder.labels || {}), [COMPOSE_COMMENTS_LABEL_PREFIX + path]: comment };
+    delete extra[path];
+  });
+  return { doc, extra };
+};
+
+// Editor text -> { data, comments }: HJSON carries comments in the text, the
+// JSON view as labels. Text wins on a conflict.
+export const splitComposeComments = (text) => {
+  const data = parseJsonOrHjson(text);
+  return { data, comments: { ...takeCommentLabels(data), ...extractComments(text) } };
+};
+
 // Extract a map of key-path -> verbatim comment block for every node that has
 // a comment immediately above it in the HJSON document. A comment block may be
 // one or more consecutive // or # lines, or a /* ... */ block (single or

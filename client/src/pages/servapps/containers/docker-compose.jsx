@@ -25,7 +25,7 @@ import ResponsiveButton from '../../../components/responseiveButton';
 import UploadButtons from '../../../components/fileUpload';
 import NewDockerService from './newService';
 import yaml from 'js-yaml';
-import { looksLikeJsonOrHjson, parseJsonOrHjson, extractComments, toHjson, toJson } from '../../../utils/hjson';
+import { looksLikeJsonOrHjson, parseJsonOrHjson, extractComments, injectComments, takeCommentLabels, putCommentLabels, toHjson, toJson } from '../../../utils/hjson';
 import { HjsonCopyButton, HjsonFormatHint, HjsonFormatToggle, HjsonHelpIcon, useJsonDisplayPreference } from '../../../components/hjsonFormatControls';
 import { CosmosCollapse, CosmosFormDivider, CosmosInputPassword, CosmosInputText, CosmosSelect } from '../../config/users/formShortcuts';
 import VolumeContainerSetup from './volumes';
@@ -628,18 +628,23 @@ const DockerComposeImport = ({ refresh, dockerComposeInit, installerInit, defaul
   // Re-render the pasted document as HJSON or as strict JSON. The source text
   // stays untouched - the reformatted copy is display-only - and a document
   // that does not parse is left alone (its error surfaces in `ymlError`).
-  // Comments only exist in HJSON: JSON cannot carry them, so they drop out of
-  // the JSON view and come back when HJSON is selected again.
+  // Comments cannot live in JSON text, so the JSON view renders them as the
+  // cosmos.compose.<path> labels the backend stores them in: both views are
+  // lossless, and the JSON text stays pasteable into any JSON parser.
   const switchComposeDisplay = (json) => {
     setJsonDisplay(json);
     let parsed;
+    let comments;
     try {
       parsed = parseJsonOrHjson(dockerCompose);
+      comments = { ...takeCommentLabels(parsed), ...extractComments(dockerCompose) };
     } catch (e) {
       setComposeDisplay(null);
       return;
     }
-    setComposeDisplay(json ? toJson(parsed) : toHjson(parsed));
+    setComposeDisplay(json
+      ? toJson(putCommentLabels(parsed, comments).doc)
+      : injectComments(toHjson(parsed), comments));
   };
 
   let hostnameErrors = () => {
@@ -766,7 +771,7 @@ const DockerComposeImport = ({ refresh, dockerComposeInit, installerInit, defaul
       if(isJson) {
         jsoned = parseJsonOrHjson(rendered);
         // Same document root as the editor renders, so node paths line up.
-        setSourceComments(extractComments(rendered));
+        setSourceComments({ ...takeCommentLabels(jsoned), ...extractComments(rendered) });
       } else {
         jsoned = convertDockerCompose(config, serviceName, rendered, setYmlError);
         console.log('jsoned', jsoned);
@@ -1014,7 +1019,7 @@ const DockerComposeImport = ({ refresh, dockerComposeInit, installerInit, defaul
                 <HjsonFormatToggle value={jsonDisplay} onChange={switchComposeDisplay} />
               </>}
             </Stack>
-            {isJsonDoc && <HjsonFormatHint json={jsonDisplay} sx={{ mt: -1 }} />}
+            {isJsonDoc && <HjsonFormatHint json={jsonDisplay} compose sx={{ mt: -1 }} />}
 
             <TextField
               multiline

@@ -21,7 +21,7 @@ import { LoadingButton } from '@mui/lab';
 import LogLine from '../../../components/logLine';
 import Highlighter from '../../../components/third-party/Highlighter';
 import { useTranslation } from 'react-i18next';
-import { toHjson, toJson, parseJsonOrHjson, extractComments, injectComments, looksLikeJsonOrHjson } from '../../../utils/hjson';
+import { toHjson, toJson, injectComments, looksLikeJsonOrHjson, putCommentLabels, takeCommentLabels, splitComposeComments } from '../../../utils/hjson';
 import { HjsonCopyButton, HjsonFormatHint, HjsonFormatToggle, useJsonDisplayPreference } from '../../../components/hjsonFormatControls';
 
 import Editor from 'react-simple-code-editor';
@@ -78,34 +78,35 @@ const NewDockerService = ({service, refresh, edit, comments}) => {
 
   const [jsonDisplay, setJsonDisplay] = useJsonDisplayPreference();
 
-  // Comments live in HJSON only. Remember the ones extracted from the last
-  // HJSON text so switching back from JSON mode restores them; the backend
-  // keeps the cosmos.compose.<path> labels untouched in JSON mode.
-  const savedCommentsRef = React.useRef(null);
-
-  // Compose the initial editor content from the service, re-injecting the
-  // HJSON comments that were stored as cosmos.compose.<path> labels.
-  const buildInitialCompose = () => jsonDisplay
-    ? toJson(service)
-    : injectComments(toHjson(service), comments || savedCommentsRef.current || undefined);
+  // The service object is the parsed config; comments arrive separately, as
+  // the cosmos.compose.<path> labels they are stored in. HJSON shows them as
+  // comments, the strict JSON view shows them as those labels — the config the
+  // container actually carries — so both views stay lossless and there is no
+  // comment cache to keep in sync.
+  const buildInitialCompose = () => {
+    if (jsonDisplay) {
+      return toJson(putCommentLabels(service, comments).doc);
+    }
+    // The runtime view exports comments as labels: fold them into the text.
+    const clone = JSON.parse(JSON.stringify(service));
+    return injectComments(toHjson(clone), { ...comments, ...takeCommentLabels(clone) });
+  };
 
   const [dockerCompose, setDockerCompose] = React.useState(buildInitialCompose());
 
   // A parse failure leaves the user's text untouched.
   const switchDisplay = (json) => {
     setJsonDisplay(json);
-    let parsed;
+    let doc;
+    let comments;
     try {
-      parsed = parseJsonOrHjson(dockerCompose);
+      ({ data: doc, comments } = splitComposeComments(dockerCompose));
     } catch (e) {
       return;
     }
-    if (json) {
-      savedCommentsRef.current = extractComments(dockerCompose);
-      setDockerCompose(toJson(parsed));
-    } else {
-      setDockerCompose(injectComments(toHjson(parsed), savedCommentsRef.current || comments || undefined));
-    }
+    setDockerCompose(json
+      ? toJson(putCommentLabels(doc, comments).doc)
+      : injectComments(toHjson(doc), comments));
   };
 
   // The service prop can change after mount — the Compose editor re-fetches
@@ -127,10 +128,9 @@ const NewDockerService = ({service, refresh, edit, comments}) => {
     setLog([
       'Creating Service...                              ',
     ])
-    // Preserve HJSON comments: extract a node->comment map and send it so the
-    // backend can persist each as a cosmos.compose.<path> label.
-    const comments = extractComments(dockerCompose);
-    API.docker.createService(parseJsonOrHjson(dockerCompose), (newlog) => {
+    // Comments (text or labels) go to the API as the $$comments map.
+    const { data: doc, comments } = splitComposeComments(dockerCompose);
+    API.docker.createService(doc, (newlog) => {
       setLog((old) => smartDockerLogConcat(old, newlog));
       preRef.current.scrollTop = preRef.current.scrollHeight;
       if (newlog.includes('[OPERATION SUCCEEDED]')) {
@@ -183,7 +183,7 @@ const NewDockerService = ({service, refresh, edit, comments}) => {
           justifyContent="space-between"
           sx={{ mb: 0.5, flexWrap: 'wrap' }}
         >
-          <HjsonFormatHint json={jsonDisplay} sx={{ mr: 'auto' }} />
+          <HjsonFormatHint json={jsonDisplay} compose sx={{ mr: 'auto' }} />
           <Stack direction="row" spacing={1} alignItems="center">
             <HjsonCopyButton getText={() => dockerCompose} size="small" />
             <HjsonFormatToggle value={jsonDisplay} onChange={switchDisplay} />

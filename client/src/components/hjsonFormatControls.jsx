@@ -89,11 +89,14 @@ export const HjsonFormatToggle = ({ value, onChange, size = 'small', sx }) => {
 
 // `compose` views say that comments show as cosmos.compose.<path> labels in
 // JSON mode; API previews and events have no labels (generic wording).
-export const HjsonFormatHint = ({ json, sx }) => {
+export const HjsonFormatHint = ({ json, compose, sx }) => {
   const { t } = useTranslation();
+  const key = compose
+    ? (json ? 'components.hjsonFormat.composeJsonHint' : 'components.hjsonFormat.composeHjsonHint')
+    : (json ? 'components.hjsonFormat.jsonHint' : 'components.hjsonFormat.hjsonHint');
   return (
     <Typography variant="caption" color="text.secondary" sx={{ display: 'block', ...sx }}>
-      {json ? t('components.hjsonFormat.jsonHint') : t('components.hjsonFormat.hjsonHint')}
+      {t(key)}
     </Typography>
   );
 };
