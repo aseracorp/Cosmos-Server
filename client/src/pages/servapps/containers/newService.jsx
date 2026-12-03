@@ -21,7 +21,8 @@ import { LoadingButton } from '@mui/lab';
 import LogLine from '../../../components/logLine';
 import Highlighter from '../../../components/third-party/Highlighter';
 import { useTranslation } from 'react-i18next';
-import { toHjson, parseJsonOrHjson, extractComments, injectComments } from '../../../utils/hjson';
+import { toHjson, toJson, parseJsonOrHjson, extractComments, injectComments, looksLikeJsonOrHjson } from '../../../utils/hjson';
+import { HjsonCopyButton, HjsonFormatHint, HjsonFormatToggle, useJsonDisplayPreference } from '../../../components/hjsonFormatControls';
 
 import Editor from 'react-simple-code-editor';
 import { highlight, languages } from 'prismjs/components/prism-core';
@@ -75,11 +76,37 @@ const NewDockerService = ({service, refresh, edit, comments}) => {
   delete service['cosmos-installer'];
   delete service['x-cosmos-installer'];
 
+  const [jsonDisplay, setJsonDisplay] = useJsonDisplayPreference();
+
+  // Comments live in HJSON only. Remember the ones extracted from the last
+  // HJSON text so switching back from JSON mode restores them; the backend
+  // keeps the cosmos.compose.<path> labels untouched in JSON mode.
+  const savedCommentsRef = React.useRef(null);
+
   // Compose the initial editor content from the service, re-injecting the
   // HJSON comments that were stored as cosmos.compose.<path> labels.
-  const buildInitialCompose = () => injectComments(toHjson(service), comments || undefined);
+  const buildInitialCompose = () => jsonDisplay
+    ? toJson(service)
+    : injectComments(toHjson(service), comments || savedCommentsRef.current || undefined);
 
   const [dockerCompose, setDockerCompose] = React.useState(buildInitialCompose());
+
+  // A parse failure leaves the user's text untouched.
+  const switchDisplay = (json) => {
+    setJsonDisplay(json);
+    let parsed;
+    try {
+      parsed = parseJsonOrHjson(dockerCompose);
+    } catch (e) {
+      return;
+    }
+    if (json) {
+      savedCommentsRef.current = extractComments(dockerCompose);
+      setDockerCompose(toJson(parsed));
+    } else {
+      setDockerCompose(injectComments(toHjson(parsed), savedCommentsRef.current || comments || undefined));
+    }
+  };
 
   // The service prop can change after mount — the Compose editor re-fetches
   // the exported definition when the user toggles between the configured
@@ -94,7 +121,7 @@ const NewDockerService = ({service, refresh, edit, comments}) => {
       serviceKeyRef.current = serviceKey;
       setDockerCompose(buildInitialCompose());
     }
-  }, [serviceKey, service, comments]);
+  }, [serviceKey, service, comments, jsonDisplay]);
 
   const create = () => {
     setLog([
@@ -114,10 +141,8 @@ const NewDockerService = ({service, refresh, edit, comments}) => {
     }, comments);
   }
 
-  let isJSON = false;
-  if(dockerCompose.trim().startsWith('{') && dockerCompose.trim().endsWith('}')) {
-    isJSON = true;
-  }
+  // Highlighter language follows the document type (HJSON vs YAML).
+  const isJSON = looksLikeJsonOrHjson(dockerCompose);
 
   return   <div style={{ maxWidth: '1000px', width: '100%', margin: '', position: 'relative' }}>
     <MainCard title={edit ? t('mgmt.servapps.container.compose.editServiceTitle') : t('mgmt.servapps.container.compose.createServiceButton')}>
@@ -151,6 +176,19 @@ const NewDockerService = ({service, refresh, edit, comments}) => {
         })}
       </pre> :
       <div>
+        <Stack
+          direction="row"
+          spacing={1}
+          alignItems="center"
+          justifyContent="space-between"
+          sx={{ mb: 0.5, flexWrap: 'wrap' }}
+        >
+          <HjsonFormatHint json={jsonDisplay} sx={{ mr: 'auto' }} />
+          <Stack direction="row" spacing={1} alignItems="center">
+            <HjsonCopyButton getText={() => dockerCompose} size="small" />
+            <HjsonFormatToggle value={jsonDisplay} onChange={switchDisplay} />
+          </Stack>
+        </Stack>
         <Editor
           value={dockerCompose}
           placeholder={t('mgmt.servapps.pasteComposeButton.pasteComposePlaceholder')}

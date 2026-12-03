@@ -1,4 +1,5 @@
 ## Version 0.24.0
+ - Compose files, market installs, API previews and events can be shown as HJSON (comments, unquoted keys, no escaping noise) with an inline explanation, and switched to strict JSON for copy/export into external JSON parsers
  - Each domain now has its own HTTPS and DynDNS settings (existing HTTPS setups are migrated automatically)
  - DynDNS: Cosmos can manage your DNS records on Cloudflare, Route53, OVH, Gandi, DigitalOcean, Hetzner, Porkbun, Namecheap, deSEC and DuckDNS
  - Add Memory + Swap limit and Memory soft limit (reservation) to the servapp editor, editable from the UI and via the update API

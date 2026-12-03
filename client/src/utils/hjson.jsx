@@ -119,6 +119,32 @@ const quoteArrayColons = (hjson) => {
   return out.join('\n');
 };
 
+// Structural on purpose: Hjson.parse happily "parses" YAML, so a YAML
+// compose file must never be routed through the HJSON path.
+export const looksLikeJsonOrHjson = (text) => {
+  if (text === undefined || text === null) return false;
+  const lines = String(text).split('\n');
+  let first = 0;
+  let last = lines.length - 1;
+  const isComment = (t) => t === '' || t.startsWith('#') || t.startsWith('//')
+    || t.startsWith('/*') || t.startsWith('*') || t === '*/';
+  while (first <= last && isComment(lines[first].trim())) first++;
+  while (last >= first && isComment(lines[last].trim())) last--;
+  const body = lines.slice(first, last + 1).join('\n').trim();
+  if (body.length < 2) return false;
+  return (body.startsWith('{') && body.endsWith('}'))
+    || (body.startsWith('[') && body.endsWith(']'));
+};
+
+// Strict JSON (2-space indent), for the JSON display mode.
+export const toJson = (obj) => {
+  try {
+    return JSON.stringify(obj, null, 2);
+  } catch (e) {
+    return String(obj);
+  }
+};
+
 // Render a JS object as pretty HJSON.
 export const toHjson = (obj) => {
   try {
