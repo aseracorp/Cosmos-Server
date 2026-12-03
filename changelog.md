@@ -1,5 +1,6 @@
 ## Version 0.24.0
- - The compose editor's view controls sit in one row next to the Edit button, as icons with tooltips like the servapp action bar (copy, download) and two switches (HJSON/JSON, runtime/set values); the line under it names which of the four views is showing
+ - The compose editor's view controls sit in one row next to the Edit button, as icons with tooltips like the servapp action bar (copy, download) plus a small labelled switch each — **Hjson** (with the Hjson file icon) and **Runtime** — for the format and for set-vs-runtime values; the line under it names which of the four views is showing
+ - Spelling: the format is **Hjson** (not HJSON) everywhere it is shown to the user — help link, tooltips and view captions
  - Download the compose file as strict JSON from any view — HJSON text and comments convert on the fly, comments becoming their `cosmos.compose.<path>` labels — saved under the container's name
  - The HJSON help tooltip lists what HJSON buys you (no quotes/commas, comments, multiline values, where keys stay required) and links to the syntax docs
  - Internal: the JSON-view helper that writes comment labels returns the document directly (the unreadable `extra` side-channel is gone) — no behaviour change
