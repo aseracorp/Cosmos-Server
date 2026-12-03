@@ -85,7 +85,7 @@ const NewDockerService = ({service, refresh, edit, comments}) => {
   // comment cache to keep in sync.
   const buildInitialCompose = () => {
     if (jsonDisplay) {
-      return toJson(putCommentLabels(service, comments).doc);
+      return toJson(putCommentLabels(service, comments));
     }
     // The runtime view exports comments as labels: fold them into the text.
     const clone = JSON.parse(JSON.stringify(service));
@@ -105,7 +105,7 @@ const NewDockerService = ({service, refresh, edit, comments}) => {
       return;
     }
     setDockerCompose(json
-      ? toJson(putCommentLabels(doc, comments).doc)
+      ? toJson(putCommentLabels(doc, comments))
       : injectComments(toHjson(doc), comments));
   };
 
