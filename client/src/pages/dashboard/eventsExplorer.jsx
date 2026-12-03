@@ -1,7 +1,7 @@
 import { useEffect, useState } from "react";
 import { toUTC } from "./components/utils";
 import * as API from '../../api';
-import { Button, CircularProgress, Stack, TextField, Typography } from "@mui/material";
+import { Button, CircularProgress, Stack, TextField } from "@mui/material";
 import { CosmosCollapse, CosmosSelect } from "../config/users/formShortcuts";
 import MainCard from '../../components/MainCard';
 import dayjs from 'dayjs';
@@ -131,7 +131,7 @@ const EventsExplorer = ({from, to, xAxis, zoom, slot, initLevel, initSearch = ''
 				<div>
 					<DownloadFile filename={jsonDisplay ? 'events-export.json' : 'events-export.hjson'} content={
 						(jsonDisplay ? toJson : toHjson)(events)
-					}  style={{height: '42px'}} label='export' />
+					}  style={{height: '42px'}} label={t('components.hjsonFormat.exportEvents')} />
 				</div>
 				<div>
 					<CosmosSelect
@@ -164,16 +164,12 @@ const EventsExplorer = ({from, to, xAxis, zoom, slot, initLevel, initSearch = ''
 				</div>
 				<TextField fullWidth value={search} onChange={(e) => setSearch(e.target.value)} placeholder={t('navigation.monitoring.events.searchInput.searchPlaceholder')} />
 			</Stack>
-			<Stack direction="row" spacing={1} alignItems="center" sx={{ flexWrap: 'wrap' }}>
-				<Typography variant="caption" color="text.secondary" sx={{ mr: 'auto' }}>
-					<Stack direction="row" spacing={0.5} alignItems="center" component="span">
-						<span>{t('components.hjsonFormat.payloadFormatLabel')}</span>
-						<HjsonHelpIcon />
-					</Stack>
-				</Typography>
-				<HjsonFormatHint json={jsonDisplay} />
+			<Stack direction="row" spacing={0.5} alignItems="center" sx={{ flexWrap: 'wrap' }}>
+				<span style={{ marginRight: 'auto' }}>{t('components.hjsonFormat.payloadFormatLabel')}</span>
+				<HjsonHelpIcon />
 				<HjsonFormatToggle value={jsonDisplay} onChange={setJsonDisplay} />
 			</Stack>
+			<HjsonFormatHint json={jsonDisplay} />
 			<div>
 				{!loading &&
 					<Trans i18nKey="navigation.monitoring.events.eventsFound" count={total} values={{from: dayjs(from).format('L, LT'), to: dayjs(to).format('L, LT')}}/>

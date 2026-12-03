@@ -10,7 +10,7 @@ import * as React from 'react';
 import { useEffect, useState } from 'react';
 import { useTranslation } from 'react-i18next';
 import { toHjson, toJson } from '../utils/hjson';
-import { HjsonCopyButton, HjsonFormatHint, HjsonFormatToggle, useJsonDisplayPreference } from './hjsonFormatControls';
+import { HjsonCopyButton, HjsonFormatHint, HjsonFormatToggle, HjsonHelpIcon, useJsonDisplayPreference } from './hjsonFormatControls';
 
 const preStyle = {
   backgroundColor: '#000',
@@ -93,11 +93,13 @@ const ApiModal = ({ callback, label, processContent }) => {
           <DialogTitle>{t('global.refreshPage')}</DialogTitle>
           <DialogContent>
               <DialogContentText>
-                <Stack direction="row" spacing={1} alignItems="center" sx={{ mb: 0.5, flexWrap: 'wrap' }}>
-                  {previewIsJson && <HjsonFormatHint json={jsonDisplay} sx={{ mr: 'auto' }} />}
-                  {!isTextPreview && <HjsonCopyButton getText={() => prettyContent(content)} size="small" />}
+                <Stack direction="row" spacing={0.5} alignItems="center" sx={{ mb: 0.5, flexWrap: 'wrap' }}>
+                  {previewIsJson && <span style={{ marginRight: 'auto' }}>{t('components.hjsonFormat.payloadFormatLabel')}</span>}
+                  {previewIsJson && <HjsonHelpIcon />}
                   {previewIsJson && <HjsonFormatToggle value={jsonDisplay} onChange={setJsonDisplay} />}
+                  {!isTextPreview && <HjsonCopyButton getText={() => prettyContent(content)} />}
                 </Stack>
+                {previewIsJson && <HjsonFormatHint json={jsonDisplay} sx={{ mb: 0.5 }} />}
                 {isTextPreview && <Typography variant="caption" color="text.secondary" sx={{ display: 'block', mb: 0.5 }}>
                   {t('components.hjsonFormat.notJson')}
                 </Typography>}

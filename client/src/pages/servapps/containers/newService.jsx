@@ -22,7 +22,7 @@ import LogLine from '../../../components/logLine';
 import Highlighter from '../../../components/third-party/Highlighter';
 import { useTranslation } from 'react-i18next';
 import { toHjson, toJson, injectComments, looksLikeJsonOrHjson, putCommentLabels, takeCommentLabels, splitComposeComments } from '../../../utils/hjson';
-import { HjsonCopyButton, HjsonFormatHint, HjsonFormatToggle, useJsonDisplayPreference } from '../../../components/hjsonFormatControls';
+import { HjsonFormatHint, HjsonViewToolbar, useJsonDisplayPreference } from '../../../components/hjsonFormatControls';
 
 import Editor from 'react-simple-code-editor';
 import { highlight, languages } from 'prismjs/components/prism-core';
@@ -62,7 +62,7 @@ const preStyle = {
   opacity: '1',
 }
 
-const NewDockerService = ({service, refresh, edit, comments}) => {
+const NewDockerService = ({service, refresh, edit, comments, runtime, onRuntimeChange}) => {
   const { t, i18n } = useTranslation();
   const { containerName } = useParams();
   const [container, setContainer] = React.useState(null);
@@ -109,6 +109,20 @@ const NewDockerService = ({service, refresh, edit, comments}) => {
       : injectComments(toHjson(doc), comments));
   };
 
+  // The download is always strict JSON, whatever the editor shows: HJSON text
+  // goes in, comments fold into their cosmos.compose.<path> labels, and a file
+  // every JSON parser takes comes out.
+  const getExportJson = () => {
+    const { data, comments } = splitComposeComments(dockerCompose);
+    return toJson(putCommentLabels(data, comments));
+  };
+
+  // Name the file after the container when editing one (compose import has none).
+  const exportFilename = () => {
+    const name = (containerName || '').replace(/^\/+/, '').replace(/[^a-zA-Z0-9._-]/g, '_');
+    return (name || 'compose') + '.json';
+  };
+
   // The service prop can change after mount — the Compose editor re-fetches
   // the exported definition when the user toggles between the configured
   // (diff-based) view and the runtime view. useState only captures the initial
@@ -147,15 +161,29 @@ const NewDockerService = ({service, refresh, edit, comments}) => {
   return   <div style={{ maxWidth: '1000px', width: '100%', margin: '', position: 'relative' }}>
     <MainCard title={edit ? t('mgmt.servapps.container.compose.editServiceTitle') : t('mgmt.servapps.container.compose.createServiceButton')}>
     <Stack spacing={1}>
-      {!isDone && <LoadingButton 
-        onClick={create}
-        variant="contained"
-        color="primary"
-        fullWidth
-        className={edit ? '' : 'shinyButton'}
-        loading={log.length && !isDone}
-        startIcon={edit ? <SyncOutlined /> : <PlusCircleOutlined />}
-      >{edit ? t('global.edit'): t('global.createAction')}</LoadingButton>}
+      {!isDone && (
+        // The Edit/Create button and every view control share one row, so the
+        // editor has a single action line: the button, then the icon actions
+        // and the two switches (format, config source) in the servapp style.
+        <Stack direction="row" spacing={1} alignItems="center" sx={{ flexWrap: 'wrap' }}>
+          <LoadingButton
+            onClick={create}
+            variant="contained"
+            color="primary"
+            sx={{ flex: '1 1 200px' }}
+            className={edit ? '' : 'shinyButton'}
+            loading={log.length && !isDone}
+            startIcon={edit ? <SyncOutlined /> : <PlusCircleOutlined />}
+          >{edit ? t('global.edit'): t('global.createAction')}</LoadingButton>
+          {!log.length && <HjsonViewToolbar
+            json={jsonDisplay} onJsonChange={switchDisplay}
+            runtime={runtime} onRuntimeChange={onRuntimeChange}
+            getText={() => dockerCompose}
+            exportText={getExportJson} filename={exportFilename()}
+          />}
+        </Stack>
+      )}
+      {!isDone && !log.length && <HjsonFormatHint json={jsonDisplay} variant="compose" runtime={runtime} />}
       {isDone && <Stack spacing={1}>
         <Alert severity="success">{t('mgmt.servapps.container.compose.createServiceSuccess')}</Alert>
         {installer && installer['post-install'] && installer['post-install'].map(m =>{
@@ -176,19 +204,6 @@ const NewDockerService = ({service, refresh, edit, comments}) => {
         })}
       </pre> :
       <div>
-        <Stack
-          direction="row"
-          spacing={1}
-          alignItems="center"
-          justifyContent="space-between"
-          sx={{ mb: 0.5, flexWrap: 'wrap' }}
-        >
-          <HjsonFormatHint json={jsonDisplay} compose sx={{ mr: 'auto' }} />
-          <Stack direction="row" spacing={1} alignItems="center">
-            <HjsonCopyButton getText={() => dockerCompose} size="small" />
-            <HjsonFormatToggle value={jsonDisplay} onChange={switchDisplay} />
-          </Stack>
-        </Stack>
         <Editor
           value={dockerCompose}
           placeholder={t('mgmt.servapps.pasteComposeButton.pasteComposePlaceholder')}
