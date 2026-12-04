@@ -248,7 +248,7 @@ export default function createDockerAPI(apiFetch: ApiFetch, createWs: (path: str
   }
 
   function createService(serviceData: any, onProgress: (line: string) => void, comments?: Record<string, string>): Promise<ReadableStream> {
-    // HJSON comments can't live in the JSON payload, so the compose editor
+    // Hjson comments can't live in the JSON payload, so the compose editor
     // sends a node->comment map ($$comments); the backend persists each as a
     // cosmos.compose.<path> label and returns them on export so the editor
     // can restore them.

@@ -584,7 +584,7 @@ func CreateServiceRoute(w http.ResponseWriter, req *http.Request) {
 
 		// Read the raw body once: json.Decode consumes the stream, and we need
 		// the bytes both for Decode and to extract the optional "$$comments"
-		// member (HJSON comments keyed by node path from the compose editor).
+		// member (Hjson comments keyed by node path from the compose editor).
 		rawBody, err := io.ReadAll(req.Body)
 		if err != nil {
 			utils.Error("CreateService - read body - ", err)
@@ -861,7 +861,7 @@ func CreateService(serviceRequest DockerServiceCreateRequest, comments map[strin
 			OpenStdin:    container.StdinOpen,
 		}
 
-		// Persist HJSON comments (cosmos.compose.<path> labels) so the compose
+		// Persist Hjson comments (cosmos.compose.<path> labels) so the compose
 		// editor can restore them on reload.
 		setComposeCommentsLabels(containerConfig, comments)
 

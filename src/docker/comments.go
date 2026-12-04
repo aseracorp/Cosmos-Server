@@ -7,9 +7,9 @@ import (
 	conttype "github.com/docker/docker/api/types/container"
 )
 
-// HJSON comment preservation.
+// Hjson comment preservation.
 //
-// The compose editor renders HJSON (a superset of JSON with comments). The
+// The compose editor renders Hjson (a superset of JSON with comments). The
 // JSON payload sent to the API cannot carry comments, so the editor extracts a
 // node -> comment map (client-side, keyed by JSON key path such as
 // "services.web.image") and sends it as "$$comments". The backend stores each
@@ -19,7 +19,7 @@ import (
 const composeCommentsLabelPrefix = "cosmos.compose."
 
 // extractCommentsConfig pulls the optional "$$comments" map (node path ->
-// comment text, HJSON comments from the compose editor) out of a
+// comment text, Hjson comments from the compose editor) out of a
 // CreateService request body.
 func extractCommentsConfig(rawBody []byte) map[string]string {
 	var bodyMap map[string]interface{}

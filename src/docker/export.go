@@ -492,7 +492,7 @@ func ExportContainerRuntime(containerID string) (ContainerCreateRequestContainer
 	}
 
 	// Labels: the only labels hidden in the configured view are cosmos.compose.*
-	// (the internal per-node HJSON comment labels — not user config). Every
+	// (the internal per-node Hjson comment labels — not user config). Every
 	// other label is kept unless it is inherited from the image (same key and
 	// value as the image => not user-set): that includes all other cosmos.* /
 	// cosmos-* bookkeeping (cosmos.stack, cosmos-stack, cosmos.stack.main,

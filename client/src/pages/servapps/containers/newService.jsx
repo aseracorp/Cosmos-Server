@@ -28,7 +28,7 @@ import Editor from 'react-simple-code-editor';
 import { highlight, languages } from 'prismjs/components/prism-core';
 import 'prismjs/components/prism-json';
 import 'prismjs/components/prism-yaml';
-import '../../../utils/hjsonGrammar'; // registers HJSON over 'json' last, so HJSON keys get colored
+import '../../../utils/hjsonGrammar'; // registers Hjson over 'json' last, so Hjson keys get colored
 
 import 'prismjs/themes/prism-okaidia.css';
 
@@ -79,7 +79,7 @@ const NewDockerService = ({service, refresh, edit, comments, runtime, onRuntimeC
   const [jsonDisplay, setJsonDisplay] = useJsonDisplayPreference();
 
   // The service object is the parsed config; comments arrive separately, as
-  // the cosmos.compose.<path> labels they are stored in. HJSON shows them as
+  // the cosmos.compose.<path> labels they are stored in. Hjson shows them as
   // comments, the strict JSON view shows them as those labels — the config the
   // container actually carries — so both views stay lossless and there is no
   // comment cache to keep in sync.
@@ -109,7 +109,7 @@ const NewDockerService = ({service, refresh, edit, comments, runtime, onRuntimeC
       : injectComments(toHjson(doc), comments));
   };
 
-  // The download is always strict JSON, whatever the editor shows: HJSON text
+  // The download is always strict JSON, whatever the editor shows: Hjson text
   // goes in, comments fold into their cosmos.compose.<path> labels, and a file
   // every JSON parser takes comes out.
   const getExportJson = () => {
@@ -155,7 +155,7 @@ const NewDockerService = ({service, refresh, edit, comments, runtime, onRuntimeC
     }, comments);
   }
 
-  // Highlighter language follows the document type (HJSON vs YAML).
+  // Highlighter language follows the document type (Hjson vs YAML).
   const isJSON = looksLikeJsonOrHjson(dockerCompose);
 
   return   <div style={{ maxWidth: '1000px', width: '100%', margin: '', position: 'relative' }}>

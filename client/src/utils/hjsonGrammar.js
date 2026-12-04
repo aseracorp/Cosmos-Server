@@ -1,13 +1,13 @@
 import Prism from 'prismjs/components/prism-core';
 
-// ==============================|| HJSON GRAMMAR ||============================== //
+// ==============================|| Hjson GRAMMAR ||============================== //
 //
-// Cosmos displays compose/JSON payloads as HJSON (see utils/hjson.jsx) with
+// Cosmos displays compose/JSON payloads as Hjson (see utils/hjson.jsx) with
 // quotes: 'min' (strings that would be misread stay quoted, everything else
 // bare) and separator: false (no trailing commas).
-// Prism's stock `json` grammar only colors *quoted* keys, so HJSON's unquoted
+// Prism's stock `json` grammar only colors *quoted* keys, so Hjson's unquoted
 // keys (`services:`) would render white. This grammar extends JSON with
-// HJSON's unquoted keys and keeps the familiar color scheme:
+// Hjson's unquoted keys and keeps the familiar color scheme:
 //   - keys (quoted or unquoted)            -> property  (red/Okaidia)
 //   - string values                        -> string    (green)
 //   - numbers / booleans / null            -> number/boolean/null
@@ -24,7 +24,7 @@ const hjsonProperty = {
 };
 
 const hjsonUnquotedProperty = {
-  // Unquoted HJSON key (services:, my-app:): starts after a line start,
+  // Unquoted Hjson key (services:, my-app:): starts after a line start,
   // brace/bracket or comma (plus indentation), extends to the ':'.
   // '/' is excluded as the *first* char so comment lines (//, /*) can never
   // be misread as keys; '/' inside a key (my/app:) is still fine.
@@ -41,7 +41,7 @@ const hjsonString = {
 };
 
 const hjsonMlString = {
-  // HJSON multiline string ''' ... ''' (may span lines).
+  // Hjson multiline string ''' ... ''' (may span lines).
   pattern: /'''[\s\S]*?'''/,
   greedy: true,
   alias: 'string',
@@ -50,7 +50,7 @@ const hjsonMlString = {
 const hjsonUnquotedValue = {
   // Bare string value right after 'key: ' (quotes: 'min' emits a space).
   // Anything from the first char to end of value is the string — matching
-  // HJSON's own parse (p@ss#word, http://x?a=b#frag, echo "hi" && # x,
+  // Hjson's own parse (p@ss#word, http://x?a=b#frag, echo "hi" && # x,
   // 8080:80 are all single values). We only reject (negative lookahead):
   //   - comments (#, //, /*)
   //   - quoted strings / objects / arrays (handled by their own tokens)
@@ -119,7 +119,7 @@ const hjsonGrammar = {
 Prism.languages.hjson = hjsonGrammar;
 
 // Override the stock json language so existing `.json` highlight callers
-// (e.g. the compose editor) also render HJSON colors.
+// (e.g. the compose editor) also render Hjson colors.
 Prism.languages.json = hjsonGrammar;
 
 // Register hjson as an alias of json for any contextual language (like

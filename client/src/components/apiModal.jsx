@@ -10,7 +10,7 @@ import * as React from 'react';
 import { useEffect, useState } from 'react';
 import { useTranslation } from 'react-i18next';
 import { toHjson, toJson } from '../utils/hjson';
-import { HjsonCopyButton, HjsonFormatHint, HjsonFormatToggle, HjsonHelpIcon, useJsonDisplayPreference } from './hjsonFormatControls';
+import { HjsonCopyButton, HjsonFormatHint, HjsonFormatToggle, useJsonDisplayPreference } from './hjsonFormatControls';
 
 const preStyle = {
   backgroundColor: '#000',
@@ -49,7 +49,7 @@ const ApiModal = ({ callback, label, processContent }) => {
     const [loading, setLoading] = useState(true);
     const [jsonDisplay, setJsonDisplay] = useJsonDisplayPreference();
 
-    // Show API payloads as HJSON when they are JSON: much easier to read
+    // Show API payloads as Hjson when they are JSON: much easier to read
     // (no quotes / escaping noise), and semantically identical to the raw
     // JSON the API returned. The JSON mode renders the payload as strict,
     // fully compliant JSON for copy/paste into external JSON parsers.
@@ -95,7 +95,6 @@ const ApiModal = ({ callback, label, processContent }) => {
               <DialogContentText>
                 <Stack direction="row" spacing={0.5} alignItems="center" sx={{ mb: 0.5, flexWrap: 'wrap' }}>
                   {previewIsJson && <span style={{ marginRight: 'auto' }}>{t('components.hjsonFormat.payloadFormatLabel')}</span>}
-                  {previewIsJson && <HjsonHelpIcon />}
                   {previewIsJson && <HjsonFormatToggle value={jsonDisplay} onChange={setJsonDisplay} />}
                   {!isTextPreview && <HjsonCopyButton getText={() => prettyContent(content)} />}
                 </Stack>

@@ -10,7 +10,7 @@ import { Alert } from "@mui/material";
 import { DownloadFile } from "../../api/downloadButton";
 import { Trans, useTranslation } from 'react-i18next';
 import { toHjson, toJson } from '../../utils/hjson';
-import { HjsonFormatHint, HjsonFormatToggle, HjsonHelpIcon, useJsonDisplayPreference } from '../../components/hjsonFormatControls';
+import { HjsonFormatHint, HjsonFormatToggle, useJsonDisplayPreference } from '../../components/hjsonFormatControls';
 
 const EventsExplorer = ({from, to, xAxis, zoom, slot, initLevel, initSearch = ''}) => {
 	const { t } = useTranslation();
@@ -166,7 +166,6 @@ const EventsExplorer = ({from, to, xAxis, zoom, slot, initLevel, initSearch = ''
 			</Stack>
 			<Stack direction="row" spacing={0.5} alignItems="center" sx={{ flexWrap: 'wrap' }}>
 				<span style={{ marginRight: 'auto' }}>{t('components.hjsonFormat.payloadFormatLabel')}</span>
-				<HjsonHelpIcon />
 				<HjsonFormatToggle value={jsonDisplay} onChange={setJsonDisplay} />
 			</Stack>
 			<HjsonFormatHint json={jsonDisplay} />

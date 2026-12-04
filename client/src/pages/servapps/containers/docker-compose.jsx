@@ -26,7 +26,7 @@ import UploadButtons from '../../../components/fileUpload';
 import NewDockerService from './newService';
 import yaml from 'js-yaml';
 import { looksLikeJsonOrHjson, parseJsonOrHjson, extractComments, injectComments, takeCommentLabels, putCommentLabels, toHjson, toJson } from '../../../utils/hjson';
-import { HjsonCopyButton, HjsonExportButton, HjsonFormatHint, HjsonFormatToggle, HjsonHelpIcon, useJsonDisplayPreference } from '../../../components/hjsonFormatControls';
+import { HjsonCopyButton, HjsonExportButton, HjsonFormatHint, HjsonFormatToggle, HjsonFormatTooltip, useJsonDisplayPreference } from '../../../components/hjsonFormatControls';
 import { CosmosCollapse, CosmosFormDivider, CosmosInputPassword, CosmosInputText, CosmosSelect } from '../../config/users/formShortcuts';
 import VolumeContainerSetup from './volumes';
 import DockerContainerSetup from './setup';
@@ -522,7 +522,7 @@ const DockerComposeImport = ({ refresh, dockerComposeInit, installerInit, defaul
   // Display-only reformat of `dockerCompose`: parsing uses the source text.
   const [composeDisplay, setComposeDisplay] = useState(null);
   const [jsonDisplay, setJsonDisplay] = useJsonDisplayPreference();
-  // HJSON comments from the source document — market templates carry them too.
+  // Hjson comments from the source document — market templates carry them too.
   // The document is parsed to a plain object on the way to the create API,
   // which drops comments, so they are extracted here and handed to the compose
   // editor, which re-injects them and persists them as cosmos.compose.<path>
@@ -625,7 +625,7 @@ const DockerComposeImport = ({ refresh, dockerComposeInit, installerInit, defaul
     [dockerCompose]
   );
 
-  // Re-render the pasted document as HJSON or as strict JSON. The source text
+  // Re-render the pasted document as Hjson or as strict JSON. The source text
   // stays untouched - the reformatted copy is display-only - and a document
   // that does not parse is left alone (its error surfaces in `ymlError`).
   // Comments cannot live in JSON text, so the JSON view renders them as the
@@ -648,7 +648,7 @@ const DockerComposeImport = ({ refresh, dockerComposeInit, installerInit, defaul
   };
 
   // The download is strict JSON whatever the view shows: the pasted text goes
-  // through the HJSON parser, comments fold into their cosmos.compose.<path>
+  // through the Hjson parser, comments fold into their cosmos.compose.<path>
   // labels, and the file that comes out is accepted by any JSON parser.
   const getImportExportJson = () => {
     const parsed = parseJsonOrHjson(dockerCompose);
@@ -1014,16 +1014,9 @@ const DockerComposeImport = ({ refresh, dockerComposeInit, installerInit, defaul
 
             <Stack direction="row" spacing={0.5} alignItems="center" sx={{ flexWrap: 'wrap' }}>
               <span style={{ marginRight: 'auto' }}>{t('mgmt.servapps.compose.composeSourceLabel')}</span>
-              <HjsonHelpIcon tooltip={<span style={{ whiteSpace: 'pre-line' }}>
-                {t('components.hjsonFormat.help') + '\n' + t('mgmt.servapps.compose.composeFormatsHelp') + '\n'}
-                {t('components.hjsonFormat.moreInfos')}{' '}
-                <a href="https://hjson.github.io/" target="_blank" rel="noopener noreferrer"
-                   style={{ textDecoration: 'underline' }}>
-                  {t('components.hjsonFormat.docsLink')}
-                </a>
-              </span>} />
               {isJsonDoc && <>
-                <HjsonFormatToggle value={jsonDisplay} onChange={switchComposeDisplay} />
+                <HjsonFormatToggle value={jsonDisplay} onChange={switchComposeDisplay}
+                  tooltip={<HjsonFormatTooltip extra={t('mgmt.servapps.compose.composeFormatsHelp')} />} />
                 <HjsonCopyButton getText={() => composeDisplay || dockerCompose} />
                 <HjsonExportButton getText={getImportExportJson} />
               </>}

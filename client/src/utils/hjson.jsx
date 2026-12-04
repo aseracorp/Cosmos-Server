@@ -1,11 +1,11 @@
 import Hjson from 'hjson';
 
-// ==============================|| HJSON HELPERS ||============================== //
+// ==============================|| Hjson HELPERS ||============================== //
 //
 // Cosmos stores service/compose payloads as JSON. For display and editing we
-// prefer HJSON (https://hjson.github.io/) — a human-friendly superset of JSON
-// that allows comments, unquoted keys and relaxed strings. Since HJSON is a
-// superset of JSON, every valid JSON document is already valid HJSON, so the
+// prefer Hjson (https://hjson.github.io/) — a human-friendly superset of JSON
+// that allows comments, unquoted keys and relaxed strings. Since Hjson is a
+// superset of JSON, every valid JSON document is already valid Hjson, so the
 // backend never notices the difference: we only convert at the edges of the UI.
 //
 // NOTE on quotes:
@@ -14,16 +14,16 @@ import Hjson from 'hjson';
 //                             everything else is bare where safe.
 //   - separator: false     -> no trailing commas.
 //   - multiline handled in postProcessMultiline below: strings containing
-//     \n (but NO \r) are displayed as ''' block strings. HJSON's own
+//     \n (but NO \r) are displayed as ''' block strings. Hjson's own
 //     multiline would strip \r (corrupting CRLF data), so we only convert
 //     the safe subset ourselves.
 
-// Rewrite HJSON string values that contain real newlines (but no carriage
-// returns) into HJSON multiline ''' ... ''' blocks, preserving indentation.
-// Strings that contain \r are left as escaped single-line strings (HJSON
+// Rewrite Hjson string values that contain real newlines (but no carriage
+// returns) into Hjson multiline ''' ... ''' blocks, preserving indentation.
+// Strings that contain \r are left as escaped single-line strings (Hjson
 // would lose the \r when parsing ''' blocks, so we never emit them).
 // indent = indent of the opening ''' token. contentIndent = indent of the
-// body lines. HJSON strips the body's common indent, so contentIndent must
+// body lines. Hjson strips the body's common indent, so contentIndent must
 // make each body line exactly contentIndent wide for a clean round-trip.
 const toMultilineBlock = (indent, value, contentIndent) => {
   const lines = value.split('\n');
@@ -32,10 +32,10 @@ const toMultilineBlock = (indent, value, contentIndent) => {
 };
 
 // Rewrite values containing real newlines (but no carriage returns) into
-// HJSON multiline ''' ... ''' blocks. Handles both:
+// Hjson multiline ''' ... ''' blocks. Handles both:
 //   key: "a\nb"            (object value)
 //   "a\nb"                 (array element, on its own line)
-// CRLF strings (\r) are left escaped, since HJSON strips \r in ''' blocks.
+// CRLF strings (\r) are left escaped, since Hjson strips \r in ''' blocks.
 const postProcessMultiline = (hjson) => {
   let out = hjson.replace(
     /^(\s*)([^:\n]+):\s*("(?:(?:\\.)|[^"\\])*")(,?)$/gm,
@@ -99,7 +99,7 @@ const quoteArrayColons = (hjson) => {
     // separate { } scopes tracked above), so any BARE element containing ':' is
     // an ambiguous string (BACKEND_HOSTNAME=..., 8080:80). Quote it so the
     // grammar colors it green instead of splitting at ':' / treating // as a
-    // comment. Always valid HJSON and round-trips exactly.
+    // comment. Always valid Hjson and round-trips exactly.
     if (insideArr && !trimmed.startsWith('"') && trimmed.includes(':')) {
       const indentStr = raw.slice(0, raw.length - raw.trimStart().length);
       out.push(indentStr + JSON.stringify(trimmed));
@@ -120,7 +120,7 @@ const quoteArrayColons = (hjson) => {
 };
 
 // Structural on purpose: Hjson.parse happily "parses" YAML, so a YAML
-// compose file must never be routed through the HJSON path.
+// compose file must never be routed through the Hjson path.
 export const looksLikeJsonOrHjson = (text) => {
   if (text === undefined || text === null) return false;
   const lines = String(text).split('\n');
@@ -145,7 +145,7 @@ export const toJson = (obj) => {
   }
 };
 
-// Render a JS object as pretty HJSON.
+// Render a JS object as pretty Hjson.
 export const toHjson = (obj) => {
   try {
     return postProcessMultiline(
@@ -165,7 +165,7 @@ export const toHjson = (obj) => {
   }
 };
 
-// Parse text that may be either JSON or HJSON (HJSON accepts JSON, but being
+// Parse text that may be either JSON or Hjson (Hjson accepts JSON, but being
 // explicit costs nothing and keeps intent clear). Returns the parsed object,
 // or throws with a normalized, user-facing message on invalid input.
 export const parseJsonOrHjson = (text) => {
@@ -180,23 +180,23 @@ export const parseJsonOrHjson = (text) => {
     return JSON.parse(trimmed);
   } catch (err) {
     jsonErr = err;
-    // Fall through to HJSON, which tolerates comments / unquoted keys.
+    // Fall through to Hjson, which tolerates comments / unquoted keys.
   }
 
   try {
     return Hjson.parse(trimmed);
   } catch (hjsonErr) {
     // Prefer the JSON error message when the document actually looked like
-    // JSON; otherwise surface the HJSON one.
+    // JSON; otherwise surface the Hjson one.
     const looksLikeJson = /^[\s]*[[{]/.test(trimmed);
     const err = looksLikeJson && jsonErr ? jsonErr : hjsonErr;
-    throw new Error(err && err.message ? err.message : 'Invalid JSON/HJSON input');
+    throw new Error(err && err.message ? err.message : 'Invalid JSON/Hjson input');
   }
 };
 // -----------------------------------------------------------------------------
 // Comment preservation (cosmos.compose.<node> labels)
 //
-// HJSON comments are not representable in the JSON payload the backend
+// Hjson comments are not representable in the JSON payload the backend
 // stores, so we extract a node -> comment map client-side before saving and
 // restore it into the editor on load. Keys mirror the JSON key path
 // (e.g. "services.web.image"), matching the cosmos.compose.<path> labels the
@@ -220,7 +220,7 @@ export const parseJsonOrHjson = (text) => {
 
 export const COMPOSE_COMMENTS_LABEL_PREFIX = 'cosmos.compose.';
 
-// Labels arrive as a map, as a list of `key=value` strings, or (from HJSON)
+// Labels arrive as a map, as a list of `key=value` strings, or (from Hjson)
 // as one multiline string: normalise all three to the map the API takes.
 const normaliseLabels = (holder) => {
   const labels = holder.labels;
@@ -294,7 +294,7 @@ export const putCommentLabels = (obj, comments) => {
   return doc;
 };
 
-// Editor text -> { data, comments }: HJSON carries comments in the text, the
+// Editor text -> { data, comments }: Hjson carries comments in the text, the
 // JSON view as labels. Text wins on a conflict.
 export const splitComposeComments = (text) => {
   const data = parseJsonOrHjson(text);
@@ -302,7 +302,7 @@ export const splitComposeComments = (text) => {
 };
 
 // Extract a map of key-path -> verbatim comment block for every node that has
-// a comment immediately above it in the HJSON document. A comment block may be
+// a comment immediately above it in the Hjson document. A comment block may be
 // one or more consecutive // or # lines, or a /* ... */ block (single or
 // multi-line). The whole block is captured as a single label value with its
 // original indentation and markers preserved.
@@ -352,7 +352,7 @@ export const extractComments = (text) => {
     const raw = lines[i];
     const trimmed = raw.trim();
 
-    // HJSON ''' multiline strings are a single value spanned over multiple
+    // Hjson ''' multiline strings are a single value spanned over multiple
     // lines; nothing inside them is a comment, an array element or a scope
     // change — skip until the closing '''.
     if (inMultiLineString) {
@@ -392,7 +392,7 @@ export const extractComments = (text) => {
     const insideArr = arrScope && arrScope.kind === 'arr' && indent > arrScope.indent;
 
     // Deeper than an open `[` is ONE array element, even with a ':' inside
-    // (`8096:8096` is one string to HJSON). The key:value branch would invent
+    // (`8096:8096` is one string to Hjson). The key:value branch would invent
     // a path that does not exist and skip the element index, shifting every
     // comment below it onto the wrong entry.
     if (insideArr && arrScope) {
@@ -422,7 +422,7 @@ export const extractComments = (text) => {
       if (opensObj || opensArr) {
         scope.push({ indent, key, kind: opensArr ? 'arr' : 'obj' });
       }
-      // HJSON multiline string value: '''... possibly spanning further lines.
+      // Hjson multiline string value: '''... possibly spanning further lines.
       if (afterColon.startsWith("'''") && !afterColon.includes("'''", 3)) {
         inMultiLineString = true;
       }
@@ -442,7 +442,7 @@ export const extractComments = (text) => {
   return comments;
 };
 
-// Given an HJSON document and a node -> comment map (verbatim comment blocks),
+// Given an Hjson document and a node -> comment map (verbatim comment blocks),
 // return a new document with each comment re-inserted on lines immediately
 // before its node. Stored indentation is re-anchored to the node's current
 // depth; the comment markers and any block-comment suffixes are preserved.
@@ -510,7 +510,7 @@ export const injectComments = (text, comments) => {
     const insideArr = arrScope && arrScope.kind === 'arr' && indent > arrScope.indent;
 
     // Deeper than an open `[` is ONE array element, even with a ':' inside
-    // (`8096:8096` is one string to HJSON). The key:value branch would invent
+    // (`8096:8096` is one string to Hjson). The key:value branch would invent
     // a path that does not exist and skip the element index, shifting every
     // comment below it onto the wrong entry.
     if (insideArr && arrScope) {

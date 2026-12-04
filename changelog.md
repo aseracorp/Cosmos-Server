@@ -1,12 +1,13 @@
 ## Version 0.24.0
- - The compose editor's view controls sit in one row next to the Edit button, as icons with tooltips like the servapp action bar (copy, download) plus a small labelled switch each — **Hjson** (with the Hjson file icon) and **Runtime** — for the format and for set-vs-runtime values; the line under it names which of the four views is showing
+ - The compose editor's view controls sit in one row next to the Edit button, as icons with tooltips like the servapp action bar (copy, download) plus two icon-only switches — the Hjson file mark and a runtime clock, each with a tooltip — for the format and for set-vs-runtime values; the line under it names which of the four views is showing
  - Spelling: the format is **Hjson** (not HJSON) everywhere it is shown to the user — help link, tooltips and view captions
- - Download the compose file as strict JSON from any view — HJSON text and comments convert on the fly, comments becoming their `cosmos.compose.<path>` labels — saved under the container's name
- - The HJSON help tooltip lists what HJSON buys you (no quotes/commas, comments, multiline values, where keys stay required) and links to the syntax docs
+ - Download as JSON from any view (a real download icon, not a bare down arrow) — Hjson text and comments convert on the fly, comments becoming their `cosmos.compose.<path>` labels — saved under the container's name
+ - The Hjson tooltip (on the format switch, no separate info icon) lists what Hjson buys you — omitting commas and quotes, comments, multiline values, and where keys stay required — with the syntax shown in a monospace code field, and links to the docs
+ - The docs link in that tooltip is clickable: the tooltip stays open long enough for the pointer to travel from the switch into it (MUI closes it the instant the switch is left, which made the link unreachable)
  - Internal: the JSON-view helper that writes comment labels returns the document directly (the unreadable `extra` side-channel is gone) — no behaviour change
- - Fix HJSON comments on list entries (ports, environment, routes) being lost or attached to the wrong entry: `8096:8096` and `BACKEND=https://x` were parsed as key/value pairs, so their comment was stored under a path that does not exist
- - Compose files, market installs, API previews and events can be shown as HJSON (comments, unquoted keys, no escaping noise) with an inline explanation, and switched to strict JSON for copy/export into external JSON parsers
- - Keep the HJSON comments a market app template carries when installing it, so they show up in the compose editor and are saved with the container
+ - Fix Hjson comments on list entries (ports, environment, routes) being lost or attached to the wrong entry: `8096:8096` and `BACKEND=https://x` were parsed as key/value pairs, so their comment was stored under a path that does not exist
+ - Compose files, market installs, API previews and events can be shown as Hjson (comments, unquoted keys, no escaping noise) with an inline explanation, and switched to strict JSON for copy/export into external JSON parsers
+ - Keep the Hjson comments a market app template carries when installing it, so they show up in the compose editor and are saved with the container
  - The strict-JSON view of the compose editor shows comments as the `cosmos.compose.<path>` labels they are stored in, so switching format loses nothing and both views describe the same config
  - Comments anchored outside a service (the top-level comment, `services`, `networks`/`volumes`) survive the JSON view too, in a root `labels` block the compose spec and the API ignore; an emptied `labels` block is dropped, so no empty element shows in either view
  - Each domain now has its own HTTPS and DynDNS settings (existing HTTPS setups are migrated automatically)
