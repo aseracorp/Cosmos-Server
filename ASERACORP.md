@@ -42,6 +42,7 @@ Verified by **patch-id** (`git show <fork commit> | git patch-id`) against every
 
 | Fork commit | Change | Upstream PR | Status |
 |---|---|---|---|
+| `pending` (fill in this commit's short hash in the follow-up docs commit, per the `465f8af` pattern) | `feat(dyndns)`: per-hostname **address pins** — `DNSZoneConfig.AddressPins`, applied by `applyPins` in `src/dnsrecords/reconcile.go` (BuildDesired + after `LimitWithdrawals`), so a pinned name publishes the pin alone and survives warm-up/public-IP change/node churn. Fixes LAN names being pointed at a CGNAT address nobody on the LAN can reach. ⚠️ touches the **upstream** `src/dnsrecords` package (see the deSEC row above) — new upstream-able surface, not a fork private file | — (upstream PR pending) | fork only |
 | `dce5647d` | `ci(release)`: restore fork build/publish workflow (`build.yml`) | — (fork infra; upstream-able parts [#444](https://github.com/azukaar/Cosmos-Server/pull/444), [#537](https://github.com/azukaar/Cosmos-Server/pull/537), both closed-unmerged) | fork infra |
 | `5daf61f3` | `fix`: store admin email during stepped new-install setup (bad struct tag `json:"omitempty,email"`) | [#606](https://github.com/azukaar/Cosmos-Server/pull/606) (`clean`; earlier takes #604, #605 — closed dupes) | open |
 | `1ac61ed9` | `fix(ui)`: container log timestamp extraction anchored + dedup | [#603](https://github.com/azukaar/Cosmos-Server/pull/603) (`clean`) | open |

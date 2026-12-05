@@ -13044,6 +13044,16 @@
                 "TLSKey": {
                     "type": "string"
                 },
+                "addressPins": {
+                    "description": "AddressPins declares, per hostname of this domain, the addresses DynDNS\nmust publish for it — and only those. A home server answers on a LAN\naddress that means nothing outside, while DynDNS publishes the address\noutside visitors can reach, so the name resolves to an address LAN\nvisitors cannot touch, split-horizon DNS being unavailable to them. A pin\nis declared, never derived: no change of the server's public address, and\nno node joining, leaving or dying, moves it. Keys are hostnames of this\ndomain (the domain name itself, a label under it, or \"*\"); values are\nIPv4 addresses. A pinned name stops following the constellation, so it\nstops failing over when the server behind it goes away.",
+                    "type": "object",
+                    "additionalProperties": {
+                        "type": "array",
+                        "items": {
+                            "type": "string"
+                        }
+                    }
+                },
                 "certificate": {
                     "$ref": "#/definitions/configapi.ZoneCertStatus"
                 },
@@ -16449,6 +16459,16 @@
                 },
                 "TLSKey": {
                     "type": "string"
+                },
+                "addressPins": {
+                    "description": "AddressPins declares, per hostname of this domain, the addresses DynDNS\nmust publish for it — and only those. A home server answers on a LAN\naddress that means nothing outside, while DynDNS publishes the address\noutside visitors can reach, so the name resolves to an address LAN\nvisitors cannot touch, split-horizon DNS being unavailable to them. A pin\nis declared, never derived: no change of the server's public address, and\nno node joining, leaving or dying, moves it. Keys are hostnames of this\ndomain (the domain name itself, a label under it, or \"*\"); values are\nIPv4 addresses. A pinned name stops following the constellation, so it\nstops failing over when the server behind it goes away.",
+                    "type": "object",
+                    "additionalProperties": {
+                        "type": "array",
+                        "items": {
+                            "type": "string"
+                        }
+                    }
                 },
                 "disablePropagationChecks": {
                     "type": "boolean"
