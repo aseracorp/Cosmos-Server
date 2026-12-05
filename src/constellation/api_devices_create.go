@@ -4,6 +4,7 @@ import (
 	"net/http"
 	"encoding/json"
 	"errors"
+	"strings"
 	"regexp"
 	"sync"
 
@@ -209,6 +210,18 @@ func DeviceCreate(request DeviceCreateRequestJSON) (string, string, string, Devi
 
 	if request.Port == "" {
 		request.Port = "4242"
+	}
+
+	// A node reports its own public addresses, and nothing validated them on the
+	// way in: a device that listed loopback, an IETF-reserved 192.0.0.x, or an
+	// IPv6 ULA became a permanent destination in every peer's static_host_map,
+	// where it sat emitting "sendto: network is unreachable" for months. Drop what
+	// no peer can dial, and name what was dropped, so the reason a device looks
+	// unreachable is in a log line instead of in a handshake loop.
+	if clean, dropped := sanitizeAddressList(request.PublicHostname); len(dropped) > 0 {
+		request.PublicHostname = clean
+		utils.Warn("ConstellationDeviceCreation: " + deviceName +
+			" reported addresses no peer can reach, dropped: " + strings.Join(dropped, ", "))
 	}
 
 	utils.Log("ConstellationDeviceCreation: Creating Device " + deviceName)
