@@ -259,6 +259,10 @@ func monitorNebulaProcess(proc *exec.Cmd, done chan struct{}) {
 }
 
 func stop() {
+	// the tunnel is going away: stop watching before tearing it down, so a
+	// half-torn-down config cannot be rebuilt underneath the shutdown
+	StopLighthouseWatch()
+
 	// stopped outside of ProcessMux so the DNS goroutine can never block the lock
 	StopDNS()
 
@@ -547,6 +551,14 @@ func getYAMLClientConfig(name, configPath, capki, cert, key, APIKey string, devi
 					continue
 				}
 				hostname = strings.TrimSpace(hostname)
+				// Same filter as ExportLighthouseFromDB: a device reports its own
+				// addresses and nothing validated them. The config handed to a joining
+				// node is where one unusable entry reaches every peer of the mesh.
+				if _, ok := isDialableAddress(hostname); !ok {
+					utils.Warn("getYAMLClientConfig: dropping unreachable address " + hostname +
+						" of device " + l.DeviceName)
+					continue
+				}
 				staticHostMap[cleanIp(l.IP)] = append(staticHostMap[cleanIp(l.IP)].([]string), hostname + ":" + l.Port)
 			}
 		}
