@@ -35,6 +35,18 @@ type DNSZoneConfig struct {
 	// DynDNS setup, needs a DNSChallengeProvider
 	ManageRecords  bool
 	WildcardRecord bool
+
+	// AddressPins declares, per hostname of this domain, the addresses DynDNS
+	// must publish for it — and only those. A home server answers on a LAN
+	// address that means nothing outside, while DynDNS publishes the address
+	// outside visitors can reach, so the name resolves to an address LAN
+	// visitors cannot touch, split-horizon DNS being unavailable to them. A pin
+	// is declared, never derived: no change of the server's public address, and
+	// no node joining, leaving or dying, moves it. Keys are hostnames of this
+	// domain (the domain name itself, a label under it, or "*"); values are
+	// IPv4 addresses. A pinned name stops following the constellation, so it
+	// stops failing over when the server behind it goes away.
+	AddressPins map[string][]string `json:",omitempty"`
 }
 
 // ResolvedZone is a zone as the server sees it: explicit or derived, with the

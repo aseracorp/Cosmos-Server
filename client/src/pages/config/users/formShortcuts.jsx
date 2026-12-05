@@ -20,10 +20,11 @@ import {
   IconButton,
   InputAdornment,
   Select,
+  Tooltip,
 
 } from '@mui/material';
 import { Field } from 'formik';
-import { DownOutlined, UpOutlined } from '@ant-design/icons';
+import { DownOutlined, UpOutlined, InfoCircleOutlined } from '@ant-design/icons';
 import { strengthColor, strengthIndicator } from '../../../utils/password-strength';
 import { useTranslation } from 'react-i18next';
 
@@ -53,11 +54,17 @@ export const getNestedValue = (values, path) => {
   }, values);
 };
 
-export const CosmosInputText = ({ name, style, value, errors, multiline, type, placeholder, onChange, label, formik, disabled, autoComplete, inputProps }) => {
+export const CosmosInputText = ({ name, style, value, errors, multiline, type, placeholder, onChange, label, formik, disabled, autoComplete, inputProps, rows, tooltip, helperText }) => {
   disabled = disabled || React.useContext(FormReadOnlyContext);
   return <Grid item xs={12}>
     <Stack spacing={1} style={style}>
-      {label && <InputLabel htmlFor={name}>{label}</InputLabel>}
+      {label && (tooltip ? (
+        <Tooltip title={tooltip}>
+          <InputLabel htmlFor={name} style={{display:"inline-flex", alignItems:"center", gap:4}}>{label}
+            <InfoCircleOutlined style={{fontSize: 14, opacity: 0.6}}/>
+          </InputLabel>
+        </Tooltip>
+      ) : <InputLabel htmlFor={name}>{label}</InputLabel>)}
       <OutlinedInput
         id={name}
         disabled={disabled}
@@ -65,6 +72,7 @@ export const CosmosInputText = ({ name, style, value, errors, multiline, type, p
         value={value || (formik && getNestedValue(formik.values, name))}
         name={name}
         multiline={multiline}
+        rows={rows}
         autoComplete={autoComplete}
         inputProps={inputProps}
         onBlur={(...ar) => {
@@ -86,6 +94,11 @@ export const CosmosInputText = ({ name, style, value, errors, multiline, type, p
       {errors && (
         <FormHelperText error id="standard-weight-helper-text-name-login">
           {formik.errors[name]}
+        </FormHelperText>
+      )}
+      {helperText && !(formik && formik.touched[name] && formik.errors[name]) && !errors && (
+        <FormHelperText id="standard-weight-helper-text-name-login">
+          {helperText}
         </FormHelperText>
       )}
     </Stack>

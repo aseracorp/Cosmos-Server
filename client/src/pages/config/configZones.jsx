@@ -98,6 +98,31 @@ export const HostZoneInfo = ({ host }) => {
 
 const zoneModes = ["LETSENCRYPT", "SELFSIGNED", "PROVIDED", "DISABLED"];
 
+// DynDNS pins are edited as text, one "hostname = ip, ip" line each: a nested
+// map has no sane form field. Empty lines and comments (#) are ignored. Names
+// outside the zone are rejected here, because the server ignores them silently.
+const readAddressPins = (text, zone) => {
+  const pins = {};
+  const name = (zone || "").trim().toLowerCase();
+  for (const line of (text || "").split("\n")) {
+    const trimmed = line.trim();
+    if (!trimmed || trimmed.startsWith("#")) continue;
+    const split = trimmed.indexOf("=");
+    if (split === -1) return { pins: {}, error: "line" };
+    let host = trimmed.slice(0, split).trim().toLowerCase();
+    if (!host) return { pins: {}, error: "line" };
+    if (name && host !== name && host !== "@" && host !== "*" && !host.endsWith("." + name)) {
+      return { pins: {}, error: "outside" };
+    }
+    for (const ip of trimmed.slice(split + 1).split(/[,\s]+/)) {
+      if (!ip) continue;
+      if (!/^\d{1,3}(\.\d{1,3}){3}$/.test(ip)) return { pins: {}, error: "address" };
+      (pins[host] = pins[host] || []).push(ip);
+    }
+  }
+  return { pins, error: null };
+};
+
 const ZoneDialog = ({ zone, onClose, onSaved }) => {
   const { t } = useTranslation();
   const isNew = !zone.Zone;
@@ -118,12 +143,20 @@ const ZoneDialog = ({ zone, onClose, onSaved }) => {
       DisablePropagationChecks: !!zone.DisablePropagationChecks,
       ManageRecords: isNew ? true : !!zone.ManageRecords,
       WildcardRecord: isNew ? true : !!zone.WildcardRecord,
+      AddressPins: Object.entries(zone.AddressPins || {}).map(([host, ips]) => host + " = " + ips.join(", ")).join("\n"),
     },
     validateOnChange: false,
     validate: (values) => {
       const errors = {};
       if (!/^[a-z0-9-]+(\.[a-z0-9-]+)+$/i.test(values.Zone.trim())) {
         errors.Zone = t('mgmt.config.zones.invalidZone');
+      }
+      const bad = readAddressPins(values.AddressPins, values.Zone).error;
+      if (bad) {
+        errors.AddressPins = {
+          address: t('mgmt.config.zones.pins.invalidAddress'),
+          outside: t('mgmt.config.zones.pins.outsideZone', { zone: values.Zone }),
+        }[bad] || t('mgmt.config.zones.pins.invalidLine');
       }
       return errors;
     },
@@ -141,6 +174,7 @@ const ZoneDialog = ({ zone, onClose, onSaved }) => {
           UseWildcardCertificate: hasProvider && values.HTTPSCertificateMode === "LETSENCRYPT" && values.UseWildcardCertificate,
           ManageRecords: canManage && values.ManageRecords,
           WildcardRecord: canManage && values.ManageRecords && values.WildcardRecord,
+          AddressPins: canManage && values.ManageRecords ? readAddressPins(values.AddressPins, values.Zone).pins : {},
         });
         setSubmitting(false);
         onSaved();
@@ -252,6 +286,19 @@ const ZoneDialog = ({ zone, onClose, onSaved }) => {
                     label={t('mgmt.config.zones.wildcardRecordLabel', { zone: formik.values.Zone || "example.com" })}
                     name="WildcardRecord"
                     formik={formik}
+                  />
+                )}
+
+                {canManage && formik.values.ManageRecords && (
+                  <CosmosInputText
+                    name="AddressPins"
+                    label={t('mgmt.config.zones.pins.label')}
+                    tooltip={t('mgmt.config.zones.pins.tooltip')}
+                    helperText={t('mgmt.config.zones.pins.help')}
+                    formik={formik}
+                    multiline
+                    rows={2}
+                    placeholder={"home.example.com = 192.168.1.50\n* = 192.168.1.10"}
                   />
                 )}
               </DnsChallengeComp>
