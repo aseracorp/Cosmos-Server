@@ -547,21 +547,12 @@ func ExportLighthouseFromDB() error {
 				if lh.PublicHostname != "" {
 					for _, hostname := range strings.Split(lh.PublicHostname, ",") {
 						hostname = strings.TrimSpace(hostname)
-						if hostname == "" {
-							continue
+						if hostname != "" {
+							if publicHost[lh.IP] == nil {
+								publicHost[lh.IP] = make([]string, 0)
+							}
+							publicHost[lh.IP] = append(publicHost[lh.IP], hostname + ":" + lh.Port)
 						}
-						// Devices created before that input was validated still carry
-						// addresses no peer can dial. Writing them into the map costs
-						// every peer a doomed handshake attempt every cycle, forever.
-						if _, ok := isDialableAddress(hostname); !ok {
-							utils.Warn("ExportLighthouseFromDB: dropping unreachable address " +
-								hostname + " of device " + lh.DeviceName)
-							continue
-						}
-						if publicHost[lh.IP] == nil {
-							publicHost[lh.IP] = make([]string, 0)
-						}
-						publicHost[lh.IP] = append(publicHost[lh.IP], hostname + ":" + lh.Port)
 					}
 				}
 			}

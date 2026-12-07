@@ -101,60 +101,6 @@ func sameScope(name string, ips []string) []string {
 	return public
 }
 
-// applyPins declares the addresses a hostname of this domain must resolve to
-// (see DNSZoneConfig.AddressPins). Declaring a name is the whole point: the
-// addresses DynDNS derived for it are replaced, not merged, so a pin on a name
-// that also has a public address publishes the pin alone — which is what makes
-// the name usable from the LAN, where the public address cannot be reached.
-// The pin is read straight from the config on every pass, so nothing the
-// cluster view does (public IP change, node joining, leaving, dying) moves it.
-// Names are spelled as the zone name ("@"), a label under it, or the wildcard
-// ("*"). Several pins naming the same host answer at all of them, so the result
-// does not depend on the order the config lists them in.
-func applyPins(desired Desired, zones []utils.DNSZoneConfig, index int) {
-	zone := zones[index]
-	name := strings.ToLower(strings.TrimSuffix(zone.Zone, "."))
-	pinned := map[string][]string{}
-	for host, ips := range zone.AddressPins {
-		fqdn := strings.ToLower(strings.TrimSpace(host))
-		if fqdn == "" {
-			continue
-		}
-		switch fqdn {
-		case "@":
-			fqdn = name
-		case "*":
-			fqdn = "*." + name
-		}
-		if fqdn != name && fqdn != "*."+name && !strings.HasSuffix(fqdn, "."+name) {
-			continue
-		}
-		// longest suffix wins: a name a more specific domain owns is not ours
-		if utils.FindZone(zones, fqdn) != index {
-			continue
-		}
-		for _, ip := range ips {
-			if net.ParseIP(ip) == nil {
-				utils.Warn("[DynDNS] " + fqdn + ": pinned address " + ip + " is not an IP, ignored")
-				continue
-			}
-			found := false
-			for _, have := range pinned[fqdn] {
-				found = found || have == ip
-			}
-			if !found {
-				pinned[fqdn] = append(pinned[fqdn], ip)
-			}
-		}
-	}
-	for fqdn, ips := range pinned {
-		if len(ips) == 0 {
-			continue // nothing usable pinned: keep what the cluster view derived
-		}
-		desired[fqdn] = ips
-	}
-}
-
 // BuildDesired is the record set a zone must hold, from the addresses of every
 // hostname served (hostAddresses) and where its wildcard goes (wildcardAddresses).
 func BuildDesired(zones []utils.DNSZoneConfig, index int, hostAddresses map[string][]string, wildcardAddresses []string) Desired {
@@ -173,8 +119,6 @@ func BuildDesired(zones []utils.DNSZoneConfig, index int, hostAddresses map[stri
 	if zone.WildcardRecord && len(wildcardAddresses) > 0 {
 		desired["*."+name] = sameScope("*."+name, wildcardAddresses)
 	}
-
-	applyPins(desired, zones, index)
 
 	return WildcardCovered(desired, name)
 }
@@ -391,9 +335,6 @@ func Reconcile(zones []utils.DNSZoneConfig, index int, desired Desired) {
 	} else {
 		desired = LimitWithdrawals(desired, providerZone, actual)
 	}
-	// last word: a pinned name resolves to its pins alone, and the slowing down
-	// of withdrawals cannot keep an address the operator declared away
-	applyPins(desired, zones, index)
 
 	changes := Plan(providerZone, desired, actual, zoneProvider.TTL, zoneProvider.UseMarker, OwnerID())
 	if warmingUp {

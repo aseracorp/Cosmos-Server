@@ -226,10 +226,6 @@ func Init() {
 			utils.Error("Constellation: error while starting nebula", err)
 			return
 		}
-
-		// nebula resolved the lighthouse names it dials just now; start watching
-		// them so the day one of them moves does not take the mesh down with it
-		InitLighthouseWatch()
 	
 		// client node: no NATS/DNS, just sync the device list
 		if IsClientNode() {
