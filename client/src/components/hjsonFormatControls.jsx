@@ -51,7 +51,10 @@ export const useJsonDisplayPreference = () => {
 // the parser really accepts.
 export const HJSON_PUNCTUATION = '{}[],:';
 export const HJSON_COMMENT_SYNTAX = '#, // or /* ... */';
-export const HJSON_MULTILINE_SYNTAX = "''' <line>*n '''";
+// No angle brackets in any of these: they are interpolated into the
+// translation string BEFORE Trans parses it, so a `<word>` here becomes a
+// component tag with no mapping and renders as [object Object].
+export const HJSON_MULTILINE_SYNTAX = "''' a value across lines '''";
 
 // A snippet of syntax inside a tooltip: in a proportional font `{` `[` `,` run
 // together, so these render monospace on their own chip.
@@ -140,56 +143,63 @@ export const HjsonFormatTooltip = ({ extra }) => {
   );
 };
 
-// A switch with only its icon, in the style the runtime view used: MUI's small
-// switch (its own geometry and padding — the row's spacing sets the rhythm), the
-// runtime view's colours, and the icon inside the knob.
+// A view switch: the icon NEXT TO the knob, then the knob. Small MUI switch, so
+// it lines up with the icon buttons it sits beside.
 //
-// MUI builds the knob itself: Switch.js renders .MuiSwitch-thumb (a circle with
-// `backgroundColor: currentColor`) and puts the icon slot inside it, so the knob is
-// grey while off and the primary colour while on. The icon's ink is therefore chosen
-// against the knob, not against the page: dark ink on the grey knob, white on the
-// primary knob. The antd icons next to the switches paint with currentColor too, so
-// the row reads as one set.
+// The icon stays outside the switch. In the knob it is crushed (the knob is 20px)
+// and the control stops reading as a switch. Both icons paint with currentColor —
+// the Hjson mark as a mask, the antd clock from its font — so the icon takes the
+// accent of the state it describes: text colour while off, primary while on.
+//
+// A checked switch is two-tone, from both accents of the theme: primary knob on a
+// secondary track. MUI's `color` prop tints knob and track with the same hue,
+// which is what made the switches look like one flat colour. Unchecked, MUI's
+// grey knob on grey track already reads as two parts, so that is left alone.
 //
 // `interactive` marks the tooltips that carry a link. MUI's tooltip is already
-// interactive — its popper takes pointer events while it is open, and hovering
-// the popper runs the same hover handler as the switch, which keeps it open. What
-// a link needs on top is a grace period for the gap between switch and popper:
-// leaving the switch schedules a close, hovering the popper within that window
-// cancels it. With the default `leaveDelay` of 0 the tooltip is gone before the
-// pointer arrives, so the link can never be clicked.
+// interactive — its popper takes pointer events while open and hovering the popper
+// runs the same hover handler as the switch, which keeps it open. What a link
+// needs on top is a grace period for the gap between switch and popper: leaving
+// the switch schedules a close, hovering the popper inside that window cancels it.
+// With the default `leaveDelay` of 0 the tooltip is gone before the pointer
+// arrives, so the link can never be clicked.
 const IconSwitch = ({ checked, onChange, icon, label, tooltip, interactive }) => {
   const theme = useTheme();
   return (
-    <Tooltip title={tooltip} placement="top" leaveDelay={interactive ? 300 : 0}>
-      <Switch
-        size="small"
-        checked={checked}
-        onChange={(e) => onChange(e.target.checked)}
-        inputProps={{ 'aria-label': label }}
-        icon={icon}
-        checkedIcon={icon}
-        sx={{
-          '& .MuiSwitch-thumb > span': {
-            // dark ink on the light knob (off) ...
-            color: 'rgba(0,0,0,0.6)',
-          },
-          '& .MuiSwitch-switchBase.Mui-checked': {
-            color: theme.palette.primary.main,
-            '&:hover': { backgroundColor: theme.palette.primary.main + '22' },
-            // ... white on the primary knob (on)
-            '& .MuiSwitch-thumb > span': { color: '#fff' },
-          },
-          '& .MuiSwitch-switchBase.Mui-checked + .MuiSwitch-track': {
-            backgroundColor: theme.palette.primary.main,
-            opacity: 1,
-          },
-          '& .MuiSwitch-track': {
-            backgroundColor: theme.palette.mode === 'dark' ? theme.palette.grey[600] : theme.palette.grey[400],
-            opacity: 1,
-          },
-        }}
-      />
+    <Tooltip
+      title={tooltip}
+      placement="top"
+      leaveDelay={interactive ? 300 : 0}
+      // 300px from the tooltip override is too narrow for the syntax list, which
+      // then clips its longest line
+      slotProps={{ tooltip: { sx: { maxWidth: 460 } } }}
+    >
+      <Stack direction="row" spacing={0.75} alignItems="center" sx={{ display: 'inline-flex' }}>
+        <span style={{ display: 'block', color: checked ? theme.palette.primary.main : theme.palette.text.secondary }}>
+          {icon}
+        </span>
+        <Switch
+          size="small"
+          checked={checked}
+          onChange={(e) => onChange(e.target.checked)}
+          inputProps={{ 'aria-label': label }}
+          sx={{
+            p: 0.25,
+            '& .MuiSwitch-switchBase.Mui-checked': {
+              color: theme.palette.primary.main,
+              '&:hover': { backgroundColor: theme.palette.primary.main + '22' },
+            },
+            '& .MuiSwitch-switchBase.Mui-checked + .MuiSwitch-track': {
+              backgroundColor: theme.palette.secondary.main,
+              opacity: 1,
+            },
+            '& .MuiSwitch-track': {
+              backgroundColor: theme.palette.mode === 'dark' ? theme.palette.grey[600] : theme.palette.grey[400],
+              opacity: 1,
+            },
+          }}
+        />
+      </Stack>
     </Tooltip>
   );
 };
