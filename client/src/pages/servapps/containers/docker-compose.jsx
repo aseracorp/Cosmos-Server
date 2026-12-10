@@ -1021,7 +1021,7 @@ const DockerComposeImport = ({ refresh, dockerComposeInit, installerInit, defaul
                 <HjsonExportButton getText={getImportExportJson} />
               </>}
             </Stack>
-            {isJsonDoc && <HjsonFormatHint json={jsonDisplay} variant="import" sx={{ mt: 0.5 }} />}
+            {isJsonDoc && <HjsonFormatHint json={jsonDisplay} sx={{ mt: 0.5 }} />}
 
             <TextField
               multiline

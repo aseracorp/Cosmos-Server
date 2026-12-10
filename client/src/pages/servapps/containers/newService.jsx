@@ -22,7 +22,7 @@ import LogLine from '../../../components/logLine';
 import Highlighter from '../../../components/third-party/Highlighter';
 import { useTranslation } from 'react-i18next';
 import { toHjson, toJson, injectComments, looksLikeJsonOrHjson, putCommentLabels, takeCommentLabels, splitComposeComments } from '../../../utils/hjson';
-import { HjsonFormatHint, HjsonViewToolbar, useJsonDisplayPreference } from '../../../components/hjsonFormatControls';
+import { HjsonFormatHint, HjsonViewToolbar, useEditorSession, useJsonDisplayPreference } from '../../../components/hjsonFormatControls';
 
 import Editor from 'react-simple-code-editor';
 import { highlight, languages } from 'prismjs/components/prism-core';
@@ -93,6 +93,10 @@ const NewDockerService = ({service, refresh, edit, comments, runtime, onRuntimeC
   };
 
   const [dockerCompose, setDockerCompose] = React.useState(buildInitialCompose());
+
+  // The editor owns its undo stack, so keep it in step with documents this
+  // component writes (see useEditorSession for what breaks without it).
+  const { editorRef, handleValueChange } = useEditorSession(dockerCompose, setDockerCompose);
 
   // A parse failure leaves the user's text untouched.
   const switchDisplay = (json) => {
@@ -184,9 +188,9 @@ const NewDockerService = ({service, refresh, edit, comments, runtime, onRuntimeC
         </Stack>
       )}
       {!isDone && !log.length && (
-        // no runtime side (compose import, market install) -> the caption must
-        // describe Hjson/JSON only, like the toolbar hides the runtime switch
-        <HjsonFormatHint json={jsonDisplay} variant={onRuntimeChange ? 'compose' : 'import'} runtime={runtime} />
+        // with no runtime side (compose import, market install) the default wording
+        // is the right one, as the toolbar there hides the runtime switch
+        <HjsonFormatHint json={jsonDisplay} variant={onRuntimeChange ? 'compose' : 'payload'} runtime={runtime} />
       )}
       {isDone && <Stack spacing={1}>
         <Alert severity="success">{t('mgmt.servapps.container.compose.createServiceSuccess')}</Alert>
@@ -209,9 +213,10 @@ const NewDockerService = ({service, refresh, edit, comments, runtime, onRuntimeC
       </pre> :
       <div>
         <Editor
+          ref={editorRef}
           value={dockerCompose}
           placeholder={t('mgmt.servapps.pasteComposeButton.pasteComposePlaceholder')}
-          onValueChange={code => setDockerCompose(code)}
+          onValueChange={handleValueChange}
           highlight={code => highlight(code, isJSON ? languages.json : languages.yaml)}
           padding={10}
           tabSize={2}

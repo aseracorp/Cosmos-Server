@@ -21,6 +21,11 @@ export const HjsonDocsUrl = 'https://hjson.github.io/';
 
 const STORAGE_KEY = 'cosmos-hjson-json-display';
 
+// The size of the two switch icons. 16px is what the copy and download icons in
+// the same row compute to: the theme's IconButton override gives sizeMedium
+// `fontSize: 1rem`.
+export const ICON_PX = 16;
+
 export const getJsonDisplayDefault = () => {
   try {
     return localStorage.getItem(STORAGE_KEY) === 'true';
@@ -82,9 +87,11 @@ const CodeChip = ({ children }) => (
 // The switch paints it as a monochrome mask in currentColor, the way the
 // @ant-design icons next to it paint, so it matches them in colour and size: the
 // 32x32 canvas of the original carries ~7 units of padding on every side, which
-// at 14px reads as a gap, so the cropped variant fills the box. 14px is the antd
-// icon size (1em at body text), and `contain` keeps the mark's aspect ratio.
-export const HjsonIcon = ({ style, size = 14 }) => (
+// at 16px would still read as a gap, so the cropped variant fills the box.
+// 16px is what the copy/download icons in the same row compute to (the theme's
+// IconButton override sets sizeMedium to fontSize 1rem), `contain` keeps the
+// mark's aspect ratio (the row centres it, being a flex child).
+export const HjsonIcon = ({ style, size = ICON_PX }) => (
   <span
     role="presentation"
     aria-hidden="true"
@@ -184,17 +191,33 @@ const IconSwitch = ({ checked, onChange, icon, label, tooltip, interactive }) =>
           onChange={(e) => onChange(e.target.checked)}
           inputProps={{ 'aria-label': label }}
           sx={{
-            p: 0.25,
+            // The field has to read as smaller than the knob running over it. MUI's
+            // small switch is a 40x24 box with 7px padding, so its track fills a
+            // 26x10 content box with borderRadius 14/2 = 7 — already a pill. The
+            // dense row this used to set `p: 0.25`, which stretches that content box
+            // to 36x20 while the radius stays 7: a fat rounded rectangle, TALLER
+            // than the 16px knob it is supposed to sit behind. The padding is
+            // therefore left as MUI ships it and only the height is pulled in (8px
+            // with a radius of exactly half = a clean pill). The width is not
+            // touched: the track is a flex child, so a narrower width would sit at
+            // flex-start and stop being centred under the knob's travel.
+            '& .MuiSwitch-track': {
+              height: 8,
+              // a string on purpose: a number here is multiplied by
+              // theme.shape.borderRadius (4), so `4` compiled to 16px — it only
+              // looked right because the browser clamps a radius larger than half
+              // the box. 4px is exactly half the height, so the pill is explicit.
+              borderRadius: '4px',
+              alignSelf: 'center',
+              backgroundColor: theme.palette.mode === 'dark' ? theme.palette.grey[600] : theme.palette.grey[400],
+              opacity: 1,
+            },
             '& .MuiSwitch-switchBase.Mui-checked': {
               color: theme.palette.primary.main,
               '&:hover': { backgroundColor: theme.palette.primary.main + '22' },
             },
             '& .MuiSwitch-switchBase.Mui-checked + .MuiSwitch-track': {
               backgroundColor: theme.palette.secondary.main,
-              opacity: 1,
-            },
-            '& .MuiSwitch-track': {
-              backgroundColor: theme.palette.mode === 'dark' ? theme.palette.grey[600] : theme.palette.grey[400],
               opacity: 1,
             },
           }}
@@ -228,27 +251,92 @@ export const HjsonSourceToggle = ({ runtime, onChange, tooltip, ariaLabel }) => 
     <IconSwitch
       checked={runtime}
       onChange={onChange}
-      icon={<FieldTimeOutlined style={{ fontSize: 14 }} />}
+      icon={<FieldTimeOutlined style={{ fontSize: ICON_PX }} />}
       label={ariaLabel || t('components.hjsonFormat.sourceRuntimeAria')}
-      tooltip={tooltip || t('components.hjsonFormat.sourceRuntimeSwitchTooltip')}
+      tooltip={tooltip || (
+        // a translation value, so the newline inside it needs whiteSpace itself —
+        // the Hjson tooltip gets this from the Typography that wraps its Trans
+        <Typography component="div" variant="body2" sx={{ whiteSpace: 'pre-line' }}>
+          {t('components.hjsonFormat.sourceRuntimeSwitchTooltip')}
+        </Typography>
+      )}
     />
   );
 };
 
-// What config is displayed, in the format displayed. Editing a container has
-// four views (set/runtime x Hjson/JSON); the compose import has no runtime side,
-// and payload views (API previews, events) have neither labels nor a runtime
-// state, so each gets wording that matches what it can show.
-// variant: 'compose' (editing a container) | 'import' | 'payload'.
+// Keep react-simple-code-editor's undo stack in step with documents the app
+// writes.
+//
+// The editor does not use the browser's undo: _handleKeyDown intercepts Ctrl+Z
+// (Cmd+Z on Mac) and restores records from a stack it keeps for itself. It
+// records a state in three places only — on mount, on typing/pasting and in its
+// own tab/enter handling — and it has no componentDidUpdate, so a document *the
+// app* replaces is never recorded: the Hjson<->JSON switch, and the refetch
+// behind the set/runtime toggle. Undo then walked back into the previous
+// document and pushed its text through onValueChange, which put the other format
+// on screen while the format switch still said Hjson. With the runtime side off
+// (compose import, market install) the format switch is the only thing that ever
+// rewrote the document, which is where it was noticed.
+//
+// `session` is the component's public accessor for that stack, so an app-driven
+// write re-seeds it: undo stops at the document being displayed instead of
+// resurrecting the hidden one. The seed sits at offset 0, so a document the app
+// produced is itself one undo step, with nothing older behind it.
+//
+// The hook returns the onValueChange wrapper as well, because it has to know
+// which writes came from the editor: _updateInput calls onValueChange for the
+// editor's internal undo/redo too, and re-seeding there would wipe the stack the
+// user is undoing through (redo would stop working). `text` and the reported
+// value can therefore only disagree for a write from outside the editor — which
+// is exactly when the stack needs re-seeding, and why step-by-step undo of the
+// user's own typing is untouched.
+//
+// `text` must be the exact value passed to the editor's `value` prop.
+export const useEditorSession = (text, onValueChange) => {
+  const editorRef = React.useRef(null);
+  const reported = React.useRef(text);
+  const handleValueChange = React.useCallback(
+    (code) => {
+      reported.current = code;
+      onValueChange(code);
+    },
+    [onValueChange],
+  );
+  React.useEffect(() => {
+    if (text === reported.current) {
+      return;
+    }
+    reported.current = text;
+    const editor = editorRef.current;
+    if (!editor) {
+      return;
+    }
+    editor.session = {
+      history: {
+        stack: [{ value: text, selectionStart: 0, selectionEnd: 0, timestamp: 0 }],
+        offset: 0,
+      },
+    };
+  }, [text]);
+  return { editorRef, handleValueChange };
+};
+
+// What config is displayed, in the format displayed — the view only, never the
+// comments: those are the document's business, not something the reader has to
+// be warned about twice per screen.
+//
+// Editing a container has four views (set/runtime x Hjson/JSON), so it gets the
+// 'compose' wording; every other payload screen (compose import, market install,
+// API preview) has no runtime side, so the default wording stays about the
+// format alone.
+// variant: 'compose' (editing a container) | 'payload' (default).
 export const HjsonFormatHint = ({ json, variant = 'payload', runtime, sx }) => {
   const { t } = useTranslation();
   const key = variant === 'compose'
     ? (runtime
       ? (json ? 'components.hjsonFormat.descRuntimeJson' : 'components.hjsonFormat.descRuntimeHjson')
       : (json ? 'components.hjsonFormat.descSetJson' : 'components.hjsonFormat.descSetHjson'))
-    : variant === 'import'
-      ? (json ? 'components.hjsonFormat.descImportJson' : 'components.hjsonFormat.descImportHjson')
-      : (json ? 'components.hjsonFormat.jsonHint' : 'components.hjsonFormat.hjsonHint');
+    : (json ? 'components.hjsonFormat.jsonHint' : 'components.hjsonFormat.hjsonHint');
   return (
     <Typography variant="caption" color="text.secondary" sx={{ display: 'block', ...sx }}>
       {t(key)}
