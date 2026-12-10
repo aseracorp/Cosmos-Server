@@ -10,6 +10,8 @@
  - The Events page is back to plain JSON: the format switch and the Hjson rendering did not belong there, as events are not compose config
  - The switch's icon no longer sits inside the knob (it was crushed there and the control stopped reading as a switch), and the field under the knob is no longer a fat rounded rectangle taller than the knob itself
  - The Hjson tooltip says what it allows *for*, and the set-vs-runtime tooltip puts On and Off on their own lines
+ - Ctrl+Z undoes inside the document you are looking at. The compose editor keeps its own undo history and only ever records what you type, so a document the UI rewrote for you — switching Hjson/JSON, or the refetch behind the set/runtime switch — was invisible to it: undo restored the *other* format's text while the switch still read Hjson
+ - The copy button says so: *Copy to clipboard (as displayed)* — it copies the text as shown, Hjson or JSON
  - The docs link in that tooltip is clickable: the tooltip stays open long enough for the pointer to travel from the switch into it (MUI closes it the instant the switch is left, which made the link unreachable)
  - Internal: the JSON-view helper that writes comment labels returns the document directly (the unreadable `extra` side-channel is gone) — no behaviour change
  - Fix Hjson comments on list entries (ports, environment, routes) being lost or attached to the wrong entry: `8096:8096` and `BACKEND=https://x` were parsed as key/value pairs, so their comment was stored under a path that does not exist
