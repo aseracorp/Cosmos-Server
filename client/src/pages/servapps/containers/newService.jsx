@@ -184,9 +184,9 @@ const NewDockerService = ({service, refresh, edit, comments, runtime, onRuntimeC
         </Stack>
       )}
       {!isDone && !log.length && (
-        // no runtime side (compose import, market install) -> the caption must
-        // describe Hjson/JSON only, like the toolbar hides the runtime switch
-        <HjsonFormatHint json={jsonDisplay} variant={onRuntimeChange ? 'compose' : 'import'} runtime={runtime} />
+        // with no runtime side (compose import, market install) the default wording
+        // is the right one, as the toolbar there hides the runtime switch
+        <HjsonFormatHint json={jsonDisplay} variant={onRuntimeChange ? 'compose' : 'payload'} runtime={runtime} />
       )}
       {isDone && <Stack spacing={1}>
         <Alert severity="success">{t('mgmt.servapps.container.compose.createServiceSuccess')}</Alert>
