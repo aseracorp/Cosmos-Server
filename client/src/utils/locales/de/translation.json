@@ -2337,7 +2337,7 @@
   "mgmt.urls.edit.basicSecurity.robotsPolicy.block": "Ask search engines not to index (X-Robots-Tag: noindex)",
   "components.hjsonFormat.copied": "In der aktuell angezeigten Formatierung in die Zwischenablage kopiert",
   "components.hjsonFormat.copy": "Kopieren",
-  "components.hjsonFormat.copyTooltip": "Kopieren",
+  "components.hjsonFormat.copyTooltip": "In die Zwischenablage kopieren (wie angezeigt)",
   "components.hjsonFormat.export": "Als JSON herunterladen",
   "components.hjsonFormat.exportTooltip": "Als JSON herunterladen",
   "components.hjsonFormat.hjsonSwitchAria": "Als Hjson anzeigen",

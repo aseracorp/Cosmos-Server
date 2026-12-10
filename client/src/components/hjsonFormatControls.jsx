@@ -264,6 +264,63 @@ export const HjsonSourceToggle = ({ runtime, onChange, tooltip, ariaLabel }) => 
   );
 };
 
+// Keep react-simple-code-editor's undo stack in step with documents the app
+// writes.
+//
+// The editor does not use the browser's undo: _handleKeyDown intercepts Ctrl+Z
+// (Cmd+Z on Mac) and restores records from a stack it keeps for itself. It
+// records a state in three places only — on mount, on typing/pasting and in its
+// own tab/enter handling — and it has no componentDidUpdate, so a document *the
+// app* replaces is never recorded: the Hjson<->JSON switch, and the refetch
+// behind the set/runtime toggle. Undo then walked back into the previous
+// document and pushed its text through onValueChange, which put the other format
+// on screen while the format switch still said Hjson. With the runtime side off
+// (compose import, market install) the format switch is the only thing that ever
+// rewrote the document, which is where it was noticed.
+//
+// `session` is the component's public accessor for that stack, so an app-driven
+// write re-seeds it: undo stops at the document being displayed instead of
+// resurrecting the hidden one. The seed sits at offset 0, so a document the app
+// produced is itself one undo step, with nothing older behind it.
+//
+// The hook returns the onValueChange wrapper as well, because it has to know
+// which writes came from the editor: _updateInput calls onValueChange for the
+// editor's internal undo/redo too, and re-seeding there would wipe the stack the
+// user is undoing through (redo would stop working). `text` and the reported
+// value can therefore only disagree for a write from outside the editor — which
+// is exactly when the stack needs re-seeding, and why step-by-step undo of the
+// user's own typing is untouched.
+//
+// `text` must be the exact value passed to the editor's `value` prop.
+export const useEditorSession = (text, onValueChange) => {
+  const editorRef = React.useRef(null);
+  const reported = React.useRef(text);
+  const handleValueChange = React.useCallback(
+    (code) => {
+      reported.current = code;
+      onValueChange(code);
+    },
+    [onValueChange],
+  );
+  React.useEffect(() => {
+    if (text === reported.current) {
+      return;
+    }
+    reported.current = text;
+    const editor = editorRef.current;
+    if (!editor) {
+      return;
+    }
+    editor.session = {
+      history: {
+        stack: [{ value: text, selectionStart: 0, selectionEnd: 0, timestamp: 0 }],
+        offset: 0,
+      },
+    };
+  }, [text]);
+  return { editorRef, handleValueChange };
+};
+
 // What config is displayed, in the format displayed — the view only, never the
 // comments: those are the document's business, not something the reader has to
 // be warned about twice per screen.
