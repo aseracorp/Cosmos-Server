@@ -635,7 +635,7 @@
   "newInstall.previousButton": "Précédent",
   "newInstall.privCertInput.privCertLabel": "Certificat privé",
   "newInstall.pubCertInput.pubCertLabel": "Certificat public",
-  "newInstall.setupUser.nicknameRootAdminNotAllowedValidation": "Le nom d'utilisateur ne peut pas être \\'admin\\' ou \\'root\\'",
+  "newInstall.setupUser.nicknameRootAdminNotAllowedValidation": "Le nom d'utilisateur ne peut pas être 'admin' ou 'root'",
   "newInstall.setupUser.passwordMustMatchValidation": "Les mots de passe doivent correspondre",
   "newInstall.skipAction": "Passer",
   "newInstall.sslEmailInput.sslEmailLabel": "Email Let's Encrypt",

@@ -815,7 +815,7 @@
   "mgmt.urls.edit.resourceDashboard.requestsTitle": "Запросы",
   "mgmt.urls.edit.resourceDashboard.resourcesTitle": "Ресурсы",
   "mgmt.urls.edit.hostInput.HostRequired": "Требуется хост",
-  "mgmt.urls.edit.hostInput.HostValidation": "Хост должен быть полным доменом ([sub.]domain.com) или IP (IP не работают с Let\\'s Encrypt!)",
+  "mgmt.urls.edit.hostInput.HostValidation": "Хост должен быть полным доменом ([sub.]domain.com) или IP (IP не работают с Let's Encrypt!)",
   "mgmt.urls.edit.hostInput.HostValidation.caseIsProtocol": "Не добавляйте здесь протокол!",
   "mgmt.urls.edit.pathPrefixInput.pathPrefixRequired": "Требуется префикс пути",
   "mgmt.urls.edit.pathPrefixInput.pathPrefixSource": "Источник должен быть либо Host, либо Path Prefix",

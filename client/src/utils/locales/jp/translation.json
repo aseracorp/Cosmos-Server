@@ -657,7 +657,7 @@
   "newInstall.httpsText.info": "わからない場合は、デフォルト値「cosmos.local」のままにしてください。「http://cosmos.local」と入力してブラウザーでCosmosにアクセスできるようになります！",
   "newInstall.httpsText.warning": "*.localドメイン (例: cosmos.local) は<strong>ホームサーバー</strong>専用です。サーバーがリモート (例: レンタルサーバー) の場合、サーバーのIPまたはドメイン名を使用する必要があります。",
   "newInstall.httpsTitle": "HTTPS 🌐 (ステップ 3/4)",
-  "newInstall.letsEncryptChoiceOnlyfqdnValidation": "Let\\'s Encryptはドメイン名のみを受け付けます",
+  "newInstall.letsEncryptChoiceOnlyfqdnValidation": "Let's Encryptはドメイン名のみを受け付けます",
   "newInstall.linkToDocs": "ドキュメントへのリンク",
   "newInstall.loading": "読み込み中",
   "newInstall.localAutoSelfSignedInfo": "IPアドレスまたはローカルドメインを使用しているようです。<br />プレーンHTTPまたは自己署名証明書のみを使用できます (自己署名証明書は、特にIOSでの一部のアプリケーションで問題が発生するため、知識がある場合にのみ使用してください)。",

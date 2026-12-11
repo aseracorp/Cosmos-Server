@@ -634,7 +634,7 @@
   "newInstall.previousButton": "이전",
   "newInstall.privCertInput.privCertLabel": "개인 인증서",
   "newInstall.pubCertInput.pubCertLabel": "공개 인증서",
-  "newInstall.setupUser.nicknameRootAdminNotAllowedValidation": "사용자 이름은 \\'admin\\' 또는 \\'root\\'일 수 없습니다",
+  "newInstall.setupUser.nicknameRootAdminNotAllowedValidation": "사용자 이름은 'admin' 또는 'root'일 수 없습니다",
   "newInstall.setupUser.passwordMustMatchValidation": "비밀번호가 일치해야 합니다",
   "newInstall.skipAction": "건너뛰기",
   "newInstall.sslEmailInput.sslEmailLabel": "Let's Encrypt 이메일",

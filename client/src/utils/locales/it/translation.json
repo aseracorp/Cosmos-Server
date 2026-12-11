@@ -627,7 +627,7 @@
   "newInstall.httpsText.info": "Se non sai, lascia il valore predefinito \"cosmos.local\". Potrai accedere a Cosmos digitando \"http://cosmos.local\" nel tuo browser!",
   "newInstall.httpsText.warning": "I domini *.local come cosmos.local funzionano solo per <strong>server domestici</strong>. Se il tuo server è remoto (es. server noleggiato), devi utilizzare l'IP del server o il nome di dominio.",
   "newInstall.httpsTitle": "HTTPS 🌐 (passo 3/4)",
-  "newInstall.letsEncryptChoiceOnlyfqdnValidation": "Let\\'s Encrypt accetta solo nomi di dominio",
+  "newInstall.letsEncryptChoiceOnlyfqdnValidation": "Let's Encrypt accetta solo nomi di dominio",
   "newInstall.linkToDocs": "Collegamento alla documentazione",
   "newInstall.loading": "Caricamento",
   "newInstall.localAutoSelfSignedInfo": "Sembra che tu stia utilizzando un indirizzo IP o un dominio locale. <br />Puoi utilizzare solo HTTP standard o certificati auto-firmati (usa l'auto-firmato se sai cosa stai facendo, poiché causa problemi con alcune app, specialmente su IOS).",
