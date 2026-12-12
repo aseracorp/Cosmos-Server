@@ -551,12 +551,22 @@ func SaveConfigTofile(config Config) {
 	}
 }
 
+// HTTPShutdownGrace bounds how long a shutdown waits for handlers still running.
+const HTTPShutdownGrace = 15 * time.Second
+
+// ShutdownHTTPServers closes the listening sockets so clients get a proper FIN
+// instead of a connection left half-open by the exit. Set by the HTTP server.
+var ShutdownHTTPServers func(time.Duration)
+
 func RestartServer(code int) {
 	Log("Restarting server...")
 	PlanRestart()
 	WaitForAllJobs()
 	if StopAllRCloneProcess != nil {
 		StopAllRCloneProcess(false)
+	}
+	if ShutdownHTTPServers != nil {
+		ShutdownHTTPServers(HTTPShutdownGrace)
 	}
 	RevertHostDNS()
 	os.Exit(code)
