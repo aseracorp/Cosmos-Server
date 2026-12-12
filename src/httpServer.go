@@ -38,6 +38,7 @@ var HTTPServer *http.Server
 var HTTPServer2 *http.Server
 
 func startHTTPServer(router *mux.Router) error {
+	wireHTTPShutdown()
 	utils.HTTPSListening = false
 	utils.IsHTTPS = false
 
@@ -483,6 +484,7 @@ func startHTTPSServer(router *mux.Router) error {
 
 	// IsHTTPS is about the server's own hostname: on a server that serves both,
 	// it follows the zone of that hostname
+	wireHTTPShutdown()
 	utils.HTTPSListening = true
 	utils.IsHTTPS = !utils.HostIsHTTPOnly(utils.GetMainConfig(), utils.GetMainConfig().HTTPConfig.Hostname)
 
@@ -588,6 +590,38 @@ func startHTTPSServer(router *mux.Router) error {
 	utils.Log("Now listening to HTTPS on :" + serverPortHTTPS)
 
 	return HTTPServer.ListenAndServeTLS("", "")
+}
+
+var wireShutdownOnce sync.Once
+
+// wireHTTPShutdown publishes the bounded shutdown to utils, both for
+// utils.RestartServer and for SIGTERM/SIGINT: until now a signal handler ran its
+// own hooks and called os.Exit with connections still half-open, so a client on
+// an overlay tunnel kept writing to a process that was already gone.
+func wireHTTPShutdown() {
+	wireShutdownOnce.Do(func() {
+		utils.ShutdownHTTPServers = shutdownHTTPServers
+		utils.OnExit(func() { shutdownHTTPServers(utils.HTTPShutdownGrace) })
+	})
+}
+
+// shutdownHTTPServers stops both listeners and waits at most grace for handlers
+// still running. An unbounded Shutdown never returns when a client keeps a long
+// connection open — that is what left the old listeners holding their sockets.
+func shutdownHTTPServers(grace time.Duration) {
+	ctx, cancel := context.WithTimeout(context.Background(), grace)
+	defer cancel()
+
+	if HTTPServer2 != nil {
+		if err := HTTPServer2.Shutdown(ctx); err != nil {
+			utils.Warn("HTTP Server shutdown: " + err.Error())
+			HTTPServer2.Close()
+		}
+	}
+	if err := HTTPServer.Shutdown(ctx); err != nil {
+		utils.Warn("HTTPS Server shutdown: " + err.Error())
+		HTTPServer.Close()
+	}
 }
 
 func tokenMiddleware(next http.Handler) http.Handler {
@@ -1411,11 +1445,7 @@ func RestartHTTPServer() {
 	docker.BootstrapAllContainersFromTags()
 
 	go func() {
-		if HTTPServer2 != nil {
-			HTTPServer2.Shutdown(context.Background())
-		}
-		HTTPServer.Shutdown(context.Background())
+		shutdownHTTPServers(utils.HTTPShutdownGrace)
+		utils.Log("HTTPServer shutdown.")
 	}()
-
-	utils.Log("HTTPServer shutdown.")
 }
