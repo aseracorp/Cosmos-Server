@@ -560,15 +560,16 @@ func EnsureHostname(next http.Handler) http.Handler {
 		isOk := false
 
 		for _, hostname := range hostnames {
-			hostnameNoPort := strings.Split(hostname, ":")[0]
-			if hostnameNoPort == "" {
-				// A ":<port>" route Host is a port-wildcard, so any request Host on that port is legitimate.
-				if p := strings.TrimPrefix(hostname, ":"); p != "" && p == reqPort {
+			if port, wildcard := RouteHostPortWildcard(hostname); wildcard {
+				// A ":<port>" or "0.0.0.0:<port>" route Host is a port-wildcard, so any
+				// request Host on that port is legitimate - including "0.0.0.0:32400",
+				// which a pasted Plex TCP URL lands in the Hostname field of a route.
+				if port == reqPort {
 					isOk = true
 				}
 				continue
 			}
-			if reqHostNoPort == hostnameNoPort {
+			if reqHostNoPort == strings.Split(hostname, ":")[0] {
 				isOk = true
 			}
 		}

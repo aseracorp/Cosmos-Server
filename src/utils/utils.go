@@ -1054,6 +1054,19 @@ func IsValidHostnameSyntax(hostname string) bool {
 	return true
 }
 
+// RouteHostPortWildcard reports whether a route's Host field is a port
+// wildcard ("0.0.0.0:8603" or ":8603"): it answers any hostname on that port,
+// so it carries no hostname of its own. routerGen.go registers it as
+// "{host:[^:]+}:<port>" and the socket proxy binds it the same way, so
+// everything that compares a request Host to a route Host has to agree.
+func RouteHostPortWildcard(routeHost string) (port string, ok bool) {
+	name, port, hasPort := strings.Cut(routeHost, ":")
+	if !hasPort || port == "" || (name != "" && name != "0.0.0.0") {
+		return "", false
+	}
+	return port, true
+}
+
 func IsLocalDomain(domain string) bool {
 	if strings.HasSuffix(domain, ".local") || strings.HasSuffix(domain, ".lan") || strings.HasSuffix(domain, ".home") {
 		return true
