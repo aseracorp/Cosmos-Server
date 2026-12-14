@@ -3,6 +3,8 @@ package proxy
 import (
 	"net/http"
 
+	"github.com/gorilla/websocket"
+
 	"github.com/azukaar/cosmos-server/src/metrics"
 )
 
@@ -24,12 +26,19 @@ var botUserAgents = []string{
 	"xaldon", "xxxyy", "yamanalab", "yioopbot", "youda", "zeus", "zmeu", "zune", "zyborg",
 }
 
+// isWebsocketUpgrade reports a WebSocket handshake. Go, Bun and undici all send
+// one with no User-Agent, so blocking an unnamed handshake locks an app out of
+// its own route; a browser always sends one.
+func isWebsocketUpgrade(r *http.Request) bool {
+	return websocket.IsWebSocketUpgrade(r)
+}
+
 // botDetectionMiddleware checks if the User-Agent is a known bot
 func BotDetectionMiddleware(next http.Handler) http.Handler {
 	return http.HandlerFunc(func(w http.ResponseWriter, r *http.Request) {
 		userAgent := r.UserAgent()
 		
-		if userAgent == "" {
+		if userAgent == "" && !isWebsocketUpgrade(r) {
 			go metrics.PushShieldMetrics("bots")
 			http.Error(w, "Access denied: Bots are not allowed.", http.StatusForbidden)
 			return
